@@ -18,6 +18,7 @@ import java.util.List;
 @RequestMapping("/category")
 @RestController
 public class CategoryController {
+    @Autowired private com.java_project.reggie.common.AuthHelper auth;
     @Autowired//自动装配注释
     private CategoryService categoryService;
 
@@ -28,6 +29,8 @@ public class CategoryController {
 
     @PostMapping
     public R<String> addDish(@RequestBody Category category){
+        category.setId(null);
+        if (auth.isMerchant()) category.setMerchantId(auth.getCurrentMerchantId());
         log.info("新增菜品：{}",category);
         //调用数据库，保存下来
         categoryService.save(category);
@@ -48,6 +51,7 @@ public class CategoryController {
         //构造条件构造器
         LambdaQueryWrapper<Category> queryWrapper = new LambdaQueryWrapper<>();
 
+        if (auth.isMerchant()) queryWrapper.and(q -> q.isNull(Category::getMerchantId).or().eq(Category::getMerchantId,auth.getCurrentMerchantId()));
         //添加排序条件
         queryWrapper.orderByAsc(Category::getSort);
 
@@ -59,6 +63,7 @@ public class CategoryController {
     //删除接口
     @DeleteMapping
     public R<String> deleteDish(Long id){
+        check(id);
         log.info("删除菜品{}",id);
 
         categoryService.removeById(id);
@@ -68,6 +73,8 @@ public class CategoryController {
 
     @PutMapping
     public R<String> changeCategory(@RequestBody Category category){
+        check(category.getId());
+        if (auth.isMerchant()) category.setMerchantId(auth.getCurrentMerchantId());
         categoryService.updateById(category);
         return R.success("修改成功！");
     }
@@ -92,4 +99,10 @@ public class CategoryController {
     }
 
 
+
+    private void check(Long id) {
+        Category c = categoryService.getById(id);
+        if (c == null || (!auth.isAdmin() && (c.getMerchantId() == null || !auth.canAccessMerchant(c.getMerchantId()))))
+            throw new com.java_project.reggie.common.CustomException("分类不存在或无权修改共享/其他商家的分类");
+    }
 }

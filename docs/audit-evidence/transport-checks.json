@@ -1,0 +1,20 @@
+[
+  {
+    "name": "anonymous_path_traversal",
+    "status": "FAIL",
+    "detail": {
+      "read_outside_upload_directory": true,
+      "target": "project README.md only; no secret files read"
+    }
+  },
+  {
+    "name": "websocket_upgrade_8080",
+    "status": "PASS",
+    "detail": "HTTP/1.1 101 "
+  },
+  {
+    "name": "websocket_upgrade_3001",
+    "status": "FAIL",
+    "detail": "TIMEOUT waiting for upgrade response"
+  }
+]

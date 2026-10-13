@@ -54,6 +54,7 @@ public class MerchantSettingsController {
             settings.setId(existing.getId());
             settingsService.updateById(settings);
         } else {
+            settings.setId(null);
             settingsService.save(settings);
         }
         

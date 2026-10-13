@@ -69,8 +69,7 @@ frontend/user/node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
-yarn.lock
+# Dependency lock files are versioned for reproducible installs.
 
 # Build outputs
 frontend/admin/dist/
@@ -178,3 +177,37 @@ docs/draft/
 # - README.md (项目说明)
 # - 所有源代码文件
 
+
+# Local secrets, runtime artifacts and reproducible frontend dependencies
+.local/
+uploads/
+!frontend/admin/package-lock.json
+!frontend/merchant/package-lock.json
+frontend/merchant/dist/
+__pycache__/
+*.pyc
+# Runtime and build logs remain excluded from public commits.
+
+# Public repository preflight: local tools, environments and credentials
+.audit/
+.venv/
+venv/
+env/
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+application-local.yml
+application-local.yaml
+application-local.properties
+
+# Coursework contains member names and student IDs; keep it local.
+/作业2/

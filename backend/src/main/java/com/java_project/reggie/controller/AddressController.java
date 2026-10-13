@@ -28,6 +28,7 @@ public class AddressController {
     /*新增地址*/
     @PostMapping
     public R<AddressBook> save(@RequestBody AddressBook addressBook ,HttpSession session){
+        addressBook.setId(null);
         addressBook.setUserId(BaseContext.getThreadLocal());
         addressService.save(addressBook);
         return R.success(addressBook);
@@ -38,7 +39,11 @@ public class AddressController {
      * */
 
     @PutMapping("/default")
+    @org.springframework.transaction.annotation.Transactional
     public R<AddressBook> setDefault(@RequestBody AddressBook addressBook){
+        AddressBook existing = addressBook.getId() == null ? null : addressService.getById(addressBook.getId());
+        if (existing == null || !existing.getUserId().equals(BaseContext.getThreadLocal())) return R.error("无权修改此地址");
+        addressBook = new AddressBook(); addressBook.setId(existing.getId());
         LambdaUpdateWrapper<AddressBook> wrapper = new LambdaUpdateWrapper<>();
         //匹配
         wrapper.eq(AddressBook::getUserId,BaseContext.getThreadLocal());
@@ -59,7 +64,7 @@ public class AddressController {
     public R get(@PathVariable Long id){
         AddressBook addressBook = addressService.getById(id);
 
-        if(addressBook!=null){
+        if(addressBook!=null && addressBook.getUserId().equals(BaseContext.getThreadLocal())){
             return R.success(addressBook);
         }
         return R.error("没有找到该地址");
@@ -75,7 +80,7 @@ public class AddressController {
 
         AddressBook addressBook = addressService.getOne(lambdaQueryWrapper);
 
-        if(addressBook!=null){
+        if(addressBook!=null && addressBook.getUserId().equals(BaseContext.getThreadLocal())){
             return R.success(addressBook);
         }
         return R.error("没有找到该地址！");

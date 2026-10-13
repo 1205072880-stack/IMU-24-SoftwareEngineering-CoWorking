@@ -1,0 +1,222 @@
+{
+  "database": "campus_repair_20261012",
+  "run": "1791795494757935700",
+  "checks": [
+    {
+      "test": "anonymous mutation rejected",
+      "passed": true
+    },
+    {
+      "test": "student admin orders rejected",
+      "passed": true
+    },
+    {
+      "test": "student employee list rejected",
+      "passed": true
+    },
+    {
+      "test": "phone-only login rejected",
+      "passed": true
+    },
+    {
+      "test": "password login succeeds",
+      "passed": true
+    },
+    {
+      "test": "invalid bearer rejected",
+      "passed": true
+    },
+    {
+      "test": "public catalog accessible",
+      "passed": true
+    },
+    {
+      "test": "traversal rejected",
+      "passed": true
+    },
+    {
+      "test": "missing image is 404",
+      "passed": true
+    },
+    {
+      "test": "student adjustment forbidden",
+      "passed": true
+    },
+    {
+      "test": "other wallet records denied",
+      "passed": true
+    },
+    {
+      "test": "admin adjustment succeeds",
+      "passed": true
+    },
+    {
+      "test": "adjustment retry idempotent",
+      "passed": true
+    },
+    {
+      "test": "conflicting adjustment retry rejected",
+      "passed": true
+    },
+    {
+      "test": "8 concurrent 100-yuan orders allow exactly 5 with 500 yuan",
+      "passed": true
+    },
+    {
+      "test": "one ledger per successful order",
+      "passed": true
+    },
+    {
+      "test": "another student cannot pay order",
+      "passed": true
+    },
+    {
+      "test": "only wallet payment accepted",
+      "passed": true
+    },
+    {
+      "test": "same order 8 retries debit once",
+      "passed": true
+    },
+    {
+      "test": "same order 8 refunds credit once",
+      "passed": true
+    },
+    {
+      "test": "cancelled order cannot pay",
+      "passed": true
+    },
+    {
+      "test": "ledger failure rolls back order and balance",
+      "passed": true
+    },
+    {
+      "test": "cart ignores client price owner merchant and quantity",
+      "passed": true
+    },
+    {
+      "test": "submit reprices corrupt cart and ignores forged order fields",
+      "passed": true
+    },
+    {
+      "test": "stored order has authoritative price merchant and unpaid status",
+      "passed": true
+    },
+    {
+      "test": "merchant cannot modify another merchant dish",
+      "passed": true
+    },
+    {
+      "test": "profile cannot overwrite wallet",
+      "passed": true
+    },
+    {
+      "test": "frontend admin proxy works",
+      "passed": true
+    },
+    {
+      "test": "frontend merchant proxy works",
+      "passed": true
+    },
+    {
+      "test": "student id matching admin id stays student",
+      "passed": true
+    },
+    {
+      "test": "other student cannot read order",
+      "passed": true
+    },
+    {
+      "test": "other merchant cannot read order",
+      "passed": true
+    },
+    {
+      "test": "other merchant cannot change order state",
+      "passed": true
+    },
+    {
+      "test": "unpaid cancellation is repeatable and keeps balance",
+      "passed": true
+    },
+    {
+      "test": "other merchant cannot refund order",
+      "passed": true
+    },
+    {
+      "test": "student cannot skip cooking state",
+      "passed": true
+    },
+    {
+      "test": "merchant rejects paid order with atomic refund",
+      "passed": true
+    },
+    {
+      "test": "order state timestamps and completion reward are idempotent",
+      "passed": true
+    },
+    {
+      "test": "address ownership enforced on reads",
+      "passed": true
+    },
+    {
+      "test": "foreign delivery address rejected",
+      "passed": true
+    },
+    {
+      "test": "sold-out item rejected at submit",
+      "passed": true
+    },
+    {
+      "test": "price changes after cart insertion applied at submit",
+      "passed": true
+    },
+    {
+      "test": "foreign coupon rejected",
+      "passed": true
+    },
+    {
+      "test": "coupon merchant scope enforced",
+      "passed": true
+    },
+    {
+      "test": "valid coupon accepted",
+      "passed": true
+    },
+    {
+      "test": "coupon discount comes from server",
+      "passed": true
+    },
+    {
+      "test": "cancel returns reserved coupon",
+      "passed": true
+    },
+    {
+      "test": "anonymous websocket denied",
+      "passed": true
+    },
+    {
+      "test": "foreign merchant websocket denied",
+      "passed": true
+    },
+    {
+      "test": "merchant websocket proxy authenticated",
+      "passed": true
+    },
+    {
+      "test": "paid order notification arrives after committed payment",
+      "passed": true
+    },
+    {
+      "test": "student logout invalidates existing token",
+      "passed": true
+    },
+    {
+      "test": "disabled student token immediately rejected",
+      "passed": true
+    },
+    {
+      "test": "employee password upgraded from MD5",
+      "passed": true
+    }
+  ]
+}

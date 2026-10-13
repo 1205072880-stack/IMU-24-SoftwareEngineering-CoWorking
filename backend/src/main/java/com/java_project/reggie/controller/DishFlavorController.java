@@ -34,6 +34,7 @@ public class DishFlavorController {
     
     @Autowired
     private com.java_project.reggie.common.AuthHelper authHelper;
+    @Autowired private com.java_project.reggie.service.MerchantService merchantService;
 
     /*分页查询 - 支持商家数据隔离*/
     @GetMapping("/page")
@@ -112,6 +113,8 @@ public class DishFlavorController {
     //处理新增菜品上传的JSON数据 - 自动关联当前商家
     @PostMapping
     public R<String> upload(@RequestBody DishDto dishDto){
+        dishDto.setId(null);
+        validatePrice(dishDto);
         //操作数据库，保存数据
         /*因为这里要同时操作两张表，Dish和DishFlavor
         * 所以这里要拓展一下*/
@@ -121,6 +124,7 @@ public class DishFlavorController {
             Long merchantId = authHelper.getCurrentMerchantId();
             if (merchantId != null) {
                 dishDto.setMerchantId(merchantId);
+                dishDto.setCanteenId(merchantService.getById(merchantId).getCanteenId());
                 log.info("商家{}新增菜品", merchantId);
             } else {
                 return R.error("未找到关联的商家信息");
@@ -143,6 +147,8 @@ public class DishFlavorController {
 
     @PutMapping
     public  R<DishDto> update(@RequestBody DishDto dishDto){
+        checkDish(dishDto.getId());
+        validatePrice(dishDto);
         // 权限检查：商家只能更新自己的菜品
         if (authHelper.isMerchant()) {
             Dish existingDish = dishService.getById(dishDto.getId());
@@ -151,6 +157,10 @@ public class DishFlavorController {
             }
         }
         
+        if (authHelper.isMerchant()) {
+            Dish original = dishService.getById(dishDto.getId());
+            dishDto.setMerchantId(original.getMerchantId()); dishDto.setCanteenId(original.getCanteenId());
+        }
         dishService.updateWithFlavor(dishDto);
         // Redis缓存已禁用
         // String key = "dish_"+dishDto.getCategoryId()+"_1";
@@ -249,6 +259,8 @@ public class DishFlavorController {
      * */
     @PostMapping("/status/{status}")
     public R<String> DishStatusChange(@PathVariable int status,@RequestParam List<Long> ids){
+        if (status != 0 && status != 1) throw new com.java_project.reggie.common.CustomException("菜品状态无效");
+        ids.forEach(this::checkDish);
         //获取用户id
 //        Long EmpId = (Long) request.getSession().getAttribute("employee");
 //        //设置更新信息
@@ -274,8 +286,18 @@ public class DishFlavorController {
     * */
     @DeleteMapping
     public R<String> deleteDish(@RequestParam List<Long> ids){
+        ids.forEach(this::checkDish);
         dishService.deleteDish(ids);
         return R.success("删除成功！");
     }
 
+
+    private void checkDish(Long id) {
+        Dish dish = id == null ? null : dishService.getById(id);
+        if (dish == null || !authHelper.canAccessMerchant(dish.getMerchantId())) throw new com.java_project.reggie.common.CustomException("菜品不存在或无权修改");
+    }
+    private void validatePrice(DishDto dish) {
+        if (dish.getPrice() == null || dish.getPrice().signum() < 0 || dish.getPrice().stripTrailingZeros().scale() > 0)
+            throw new com.java_project.reggie.common.CustomException("菜品价格必须为非负整数分");
+    }
 }

@@ -1,31 +1,42 @@
 server:
-  port: 8080
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
 spring:
   application:
-  #    应用名称
-    name: reggie
-  #    数据源配置
+    name: campus-canteen
   datasource:
     druid:
       driver-class-name: com.mysql.cj.jdbc.Driver
-      url: jdbc:mysql://localhost:3306/reggie?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
-      username: root
-      password: 123456
+      url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/campus_canteen?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${DB_USER:root}
+      password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
 mybatis-plus:
   configuration:
-    #在映射实体或者属性时，将数据库中表名和字段名中的下划线去掉，按照驼峰命名法映射，例如数据库的id_number会在实体类中变为idNumber
     map-underscore-to-camel-case: true
-    # 关闭全量SQL打印，避免控制台日志过长
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   global-config:
     db-config:
       id-type: ASSIGN_ID
-
 reggie:
-  path: F:/开发项目/接单/CM/Online-Catering-System-main/backend/src/main/resources/food_img/
-
-# 豆包AI配置
+  path: ${UPLOAD_PATH:./uploads}
+security:
+  jwt-secret: ${JWT_SECRET}
 doubao:
-  api-key: 9bb5f2c7-fec5-485e-ac5e-c1ce669667fb
-  api-url: https://ark.cn-beijing.volces.com/api/v3/chat/completions
-  model: doubao-1-5-pro-32k-250115
+  enabled: false
+  api-key: ''
+  api-url: http://127.0.0.1:9/disabled
+  model: disabled
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO

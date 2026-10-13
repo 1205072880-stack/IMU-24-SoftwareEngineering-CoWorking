@@ -17,9 +17,11 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Autowired
     private OrderWebSocketHandler orderWebSocketHandler;
 
+    @Autowired private OrderHandshakeInterceptor handshake;
+
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(orderWebSocketHandler, "/ws/order")
-                .setAllowedOrigins("*"); // 允许跨域，生产环境应该配置具体域名
+                .addInterceptors(handshake).setAllowedOrigins("http://127.0.0.1:3001", "http://localhost:3001"); // 允许跨域，生产环境应该配置具体域名
     }
 }

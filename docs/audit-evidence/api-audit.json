@@ -1,0 +1,190 @@
+[
+  {
+    "name": "frontend_http_3000",
+    "status": "PASS",
+    "detail": {
+      "http": 200,
+      "html_entry": true,
+      "browser_rendered": false
+    }
+  },
+  {
+    "name": "frontend_http_3001",
+    "status": "PASS",
+    "detail": {
+      "http": 200,
+      "html_entry": true,
+      "browser_rendered": false
+    }
+  },
+  {
+    "name": "admin_login",
+    "status": "FAIL",
+    "detail": {
+      "code": 1,
+      "role": "staff",
+      "username": "admin"
+    }
+  },
+  {
+    "name": "synthetic_admin_login",
+    "status": "PASS",
+    "detail": {
+      "note": "New account only in isolated test database; original admin unchanged",
+      "role": "admin"
+    }
+  },
+  {
+    "name": "admin_order_query",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "total": "28"
+    }
+  },
+  {
+    "name": "merchant_login",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "role": "merchant",
+      "username": "zhangsan"
+    }
+  },
+  {
+    "name": "merchant_order_query",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "total": "7"
+    }
+  },
+  {
+    "name": "passwordless_student_login",
+    "status": "FAIL",
+    "detail": {
+      "security_expectation": "must verify identity",
+      "actual": "phone alone issued JWT for isolated synthetic user",
+      "user_id": 2109243240321511426
+    }
+  },
+  {
+    "name": "wallet_query",
+    "status": "PASS",
+    "detail": {
+      "balance": 1000.0
+    }
+  },
+  {
+    "name": "submit_order",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "order_id": 2109243240904519681,
+      "stored": "1\t20000.00"
+    }
+  },
+  {
+    "name": "wallet_payment",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "before": "1000.00",
+      "after": "800.00",
+      "price_cents": "20000.00",
+      "order_status": "3"
+    }
+  },
+  {
+    "name": "sequential_duplicate_payment",
+    "status": "PASS",
+    "detail": {
+      "balance": "800.00"
+    }
+  },
+  {
+    "name": "wallet_ledger",
+    "status": "FAIL",
+    "detail": {
+      "ledger_rows": 0
+    }
+  },
+  {
+    "name": "order_status_3",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "msg": null,
+      "stored_status": "3"
+    }
+  },
+  {
+    "name": "order_status_4",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "msg": null,
+      "stored_status": "4"
+    }
+  },
+  {
+    "name": "order_status_5",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "msg": null,
+      "stored_status": "5"
+    }
+  },
+  {
+    "name": "refund_application",
+    "status": "PASS",
+    "detail": {
+      "code": 1,
+      "refund_status": "1",
+      "balance": "800.00",
+      "note": "Application only; not a completed refund"
+    }
+  },
+  {
+    "name": "student_admin_order_access",
+    "status": "FAIL",
+    "detail": {
+      "code": 1,
+      "other_users_order_count": 28
+    }
+  },
+  {
+    "name": "price_tampering",
+    "status": "FAIL",
+    "detail": {
+      "db_dish_price_cents": "20000.00",
+      "submitted_price_cents": 1,
+      "stored_order_amount": "1.00"
+    }
+  },
+  {
+    "name": "cancelled_order_payment_response",
+    "status": "FAIL",
+    "detail": {
+      "code": 1,
+      "reported_message": "订单已付款，无需重复支付",
+      "stored_status": "6"
+    }
+  },
+  {
+    "name": "anonymous_canteen_write",
+    "status": "FAIL",
+    "detail": {
+      "code": 1,
+      "database_changed": true
+    }
+  },
+  {
+    "name": "user_preference_query",
+    "status": "FAIL",
+    "detail": {
+      "error": "ERROR 1054 (42S22) at line 1: Unknown column 'dish_id' in 'field list'"
+    }
+  }
+]

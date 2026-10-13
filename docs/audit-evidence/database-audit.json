@@ -1,0 +1,856 @@
+{
+  "database": "campus_audit_20261011",
+  "version": "8.0.46",
+  "table_count": 43,
+  "row_counts": {
+    "address_book": 8,
+    "ai_chat_history": 2,
+    "announcement": 3,
+    "balance_record": 0,
+    "canteen": 4,
+    "canteen_config": 2,
+    "category": 11,
+    "coupon": 3,
+    "dish": 34,
+    "dish_flavor": 62,
+    "employee": 7,
+    "feedback": 0,
+    "food_category": 15,
+    "merchant": 12,
+    "merchant_announcement": 7,
+    "merchant_application": 0,
+    "merchant_settings": 12,
+    "message": 49,
+    "note": 5,
+    "note_collect": 0,
+    "note_comment": 6,
+    "note_like": 0,
+    "notification": 0,
+    "order_completion_log": 16,
+    "order_detail": 33,
+    "order_review": 3,
+    "orders": 26,
+    "orders_merchant_backfill_backup": 3,
+    "points_record": 0,
+    "points_task": 8,
+    "setmeal": 1,
+    "setmeal_dish": 3,
+    "shopping_cart": 5,
+    "system_config": 10,
+    "user": 14,
+    "user_browse_history": 0,
+    "user_coupon": 2,
+    "user_favorite_dish": 0,
+    "user_favorite_merchant": 0,
+    "user_feedback": 0,
+    "user_preference": 0,
+    "user_task_record": 0,
+    "websocket_connection": 0
+  },
+  "entity_checks": [
+    {
+      "entity": "AddressBook",
+      "table": "address_book",
+      "missing_columns": []
+    },
+    {
+      "entity": "AiChatHistory",
+      "table": "ai_chat_history",
+      "missing_columns": []
+    },
+    {
+      "entity": "Announcement",
+      "table": "announcement",
+      "missing_columns": []
+    },
+    {
+      "entity": "Canteen",
+      "table": "canteen",
+      "missing_columns": []
+    },
+    {
+      "entity": "CanteenConfig",
+      "table": "canteen_config",
+      "missing_columns": []
+    },
+    {
+      "entity": "Category",
+      "table": "category",
+      "missing_columns": []
+    },
+    {
+      "entity": "Coupon",
+      "table": "coupon",
+      "missing_columns": []
+    },
+    {
+      "entity": "Dish",
+      "table": "dish",
+      "missing_columns": []
+    },
+    {
+      "entity": "DishFlavor",
+      "table": "dish_flavor",
+      "missing_columns": []
+    },
+    {
+      "entity": "Employee",
+      "table": "employee",
+      "missing_columns": []
+    },
+    {
+      "entity": "Feedback",
+      "table": "feedback",
+      "missing_columns": []
+    },
+    {
+      "entity": "FoodCategory",
+      "table": "food_category",
+      "missing_columns": []
+    },
+    {
+      "entity": "Merchant",
+      "table": "merchant",
+      "missing_columns": []
+    },
+    {
+      "entity": "MerchantAnnouncement",
+      "table": "merchant_announcement",
+      "missing_columns": []
+    },
+    {
+      "entity": "MerchantApplication",
+      "table": "merchant_application",
+      "missing_columns": []
+    },
+    {
+      "entity": "MerchantSettings",
+      "table": "merchant_settings",
+      "missing_columns": []
+    },
+    {
+      "entity": "Message",
+      "table": "message",
+      "missing_columns": []
+    },
+    {
+      "entity": "Note",
+      "table": "note",
+      "missing_columns": []
+    },
+    {
+      "entity": "NoteCollect",
+      "table": "note_collect",
+      "missing_columns": []
+    },
+    {
+      "entity": "NoteComment",
+      "table": "note_comment",
+      "missing_columns": []
+    },
+    {
+      "entity": "NoteLike",
+      "table": "note_like",
+      "missing_columns": []
+    },
+    {
+      "entity": "OrderCompletionLog",
+      "table": "order_completion_log",
+      "missing_columns": []
+    },
+    {
+      "entity": "OrderDetail",
+      "table": "order_detail",
+      "missing_columns": []
+    },
+    {
+      "entity": "OrderReview",
+      "table": "order_review",
+      "missing_columns": []
+    },
+    {
+      "entity": "Orders",
+      "table": "orders",
+      "missing_columns": []
+    },
+    {
+      "entity": "Setmeal",
+      "table": "setmeal",
+      "missing_columns": []
+    },
+    {
+      "entity": "SetmealDish",
+      "table": "setmeal_dish",
+      "missing_columns": []
+    },
+    {
+      "entity": "ShoppingCart",
+      "table": "shopping_cart",
+      "missing_columns": []
+    },
+    {
+      "entity": "SystemConfig",
+      "table": "system_config",
+      "missing_columns": []
+    },
+    {
+      "entity": "User",
+      "table": "user",
+      "missing_columns": []
+    },
+    {
+      "entity": "UserBrowseHistory",
+      "table": "user_browse_history",
+      "missing_columns": []
+    },
+    {
+      "entity": "UserCoupon",
+      "table": "user_coupon",
+      "missing_columns": []
+    },
+    {
+      "entity": "UserFavoriteDish",
+      "table": "user_favorite_dish",
+      "missing_columns": []
+    },
+    {
+      "entity": "UserFavoriteMerchant",
+      "table": "user_favorite_merchant",
+      "missing_columns": []
+    },
+    {
+      "entity": "UserFeedback",
+      "table": "user_feedback",
+      "missing_columns": []
+    },
+    {
+      "entity": "UserPreference",
+      "table": "user_preference",
+      "missing_columns": [
+        "dish_id",
+        "preference_score",
+        "order_count",
+        "last_order_time",
+        "create_time"
+      ]
+    }
+  ],
+  "schema": {
+    "address_book": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "consignee": "varchar(50)",
+      "sex": "tinyint",
+      "phone": "varchar(11)",
+      "province_code": "varchar(12)",
+      "province_name": "varchar(32)",
+      "city_code": "varchar(12)",
+      "city_name": "varchar(32)",
+      "district_code": "varchar(12)",
+      "district_name": "varchar(32)",
+      "detail": "varchar(200)",
+      "label": "varchar(100)",
+      "is_default": "tinyint(1)",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint",
+      "is_deleted": "int"
+    },
+    "ai_chat_history": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "role": "varchar(20)",
+      "content": "text",
+      "dishes": "text",
+      "create_time": "datetime"
+    },
+    "announcement": {
+      "id": "bigint",
+      "title": "varchar(100)",
+      "content": "text",
+      "type": "int",
+      "priority": "int",
+      "status": "int",
+      "start_time": "datetime",
+      "end_time": "datetime",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "balance_record": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "amount": "decimal(10,2)",
+      "type": "int",
+      "balance_before": "decimal(10,2)",
+      "balance_after": "decimal(10,2)",
+      "description": "varchar(200)",
+      "order_id": "bigint",
+      "create_time": "datetime"
+    },
+    "canteen": {
+      "id": "bigint",
+      "name": "varchar(100)",
+      "location": "varchar(200)",
+      "description": "varchar(500)",
+      "image": "varchar(200)",
+      "address": "varchar(200)",
+      "phone": "varchar(20)",
+      "business_hours": "varchar(100)",
+      "rating": "decimal(3,1)",
+      "distance": "int",
+      "status": "int",
+      "is_teacher_canteen": "tinyint(1)",
+      "sort": "int",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "canteen_config": {
+      "id": "bigint",
+      "canteen_id": "bigint",
+      "is_teacher_only": "tinyint",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "category": {
+      "id": "bigint",
+      "type": "int",
+      "name": "varchar(64)",
+      "sort": "int",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "coupon": {
+      "id": "bigint",
+      "name": "varchar(100)",
+      "amount": "decimal(10,2)",
+      "min_amount": "decimal(10,2)",
+      "type": "varchar(20)",
+      "merchant_id": "bigint",
+      "description": "varchar(200)",
+      "total_count": "int",
+      "remain_count": "int",
+      "valid_days": "int",
+      "status": "int",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "dish": {
+      "id": "bigint",
+      "name": "varchar(64)",
+      "category_id": "bigint",
+      "merchant_id": "bigint",
+      "canteen_id": "bigint",
+      "price": "decimal(10,2)",
+      "code": "varchar(64)",
+      "image": "varchar(200)",
+      "description": "varchar(400)",
+      "stock": "int",
+      "calories": "int",
+      "protein": "decimal(5,1)",
+      "fat": "decimal(5,1)",
+      "carbs": "decimal(5,1)",
+      "fiber": "decimal(5,1)",
+      "nutrition_tags": "varchar(255)",
+      "status": "int",
+      "sort": "int",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint",
+      "is_deleted": "int"
+    },
+    "dish_flavor": {
+      "id": "bigint",
+      "dish_id": "bigint",
+      "name": "varchar(64)",
+      "value": "varchar(500)",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint",
+      "is_deleted": "int"
+    },
+    "employee": {
+      "id": "bigint",
+      "name": "varchar(32)",
+      "username": "varchar(32)",
+      "password": "varchar(64)",
+      "phone": "varchar(11)",
+      "sex": "varchar(2)",
+      "id_number": "varchar(18)",
+      "status": "int",
+      "role": "varchar(20)",
+      "merchant_id": "bigint",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "feedback": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "type": "varchar(50)",
+      "content": "text",
+      "images": "varchar(500)",
+      "contact": "varchar(100)",
+      "status": "int",
+      "reply": "text",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "food_category": {
+      "id": "bigint",
+      "code": "varchar(50)",
+      "name": "varchar(100)",
+      "icon": "varchar(50)",
+      "bg_color": "varchar(20)",
+      "keyword": "varchar(100)",
+      "sort": "int",
+      "status": "int",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "merchant": {
+      "id": "bigint",
+      "canteen_id": "bigint",
+      "name": "varchar(100)",
+      "window_number": "varchar(20)",
+      "contact": "varchar(50)",
+      "phone": "varchar(20)",
+      "description": "varchar(500)",
+      "image": "varchar(200)",
+      "employee_id": "bigint",
+      "application_id": "bigint",
+      "avg_price": "decimal(10,2)",
+      "rating": "decimal(3,2)",
+      "sales_count": "int",
+      "total_reviews": "int",
+      "positive_count": "int",
+      "negative_count": "int",
+      "wechat_group_qrcode": "varchar(500)",
+      "tags": "varchar(255)",
+      "promo": "varchar(100)",
+      "delivery_time": "int",
+      "delivery_fee": "int",
+      "min_order_amount": "int",
+      "open_time": "time",
+      "close_time": "time",
+      "is_new": "int",
+      "food_category_id": "bigint",
+      "sort": "int",
+      "status": "int",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "merchant_announcement": {
+      "id": "bigint",
+      "merchant_id": "bigint",
+      "title": "varchar(100)",
+      "content": "varchar(500)",
+      "type": "tinyint",
+      "status": "tinyint",
+      "sort": "int",
+      "start_time": "datetime",
+      "end_time": "datetime",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "merchant_application": {
+      "id": "bigint",
+      "canteen_id": "bigint",
+      "name": "varchar(50)",
+      "window_number": "varchar(20)",
+      "contact": "varchar(50)",
+      "phone": "varchar(20)",
+      "description": "varchar(500)",
+      "business_license": "varchar(200)",
+      "avg_price": "decimal(10,2)",
+      "id_card": "varchar(18)",
+      "owner_name": "varchar(50)",
+      "username": "varchar(50)",
+      "password": "varchar(200)",
+      "status": "tinyint",
+      "audit_remark": "varchar(500)",
+      "audit_user_id": "bigint",
+      "audit_time": "datetime",
+      "merchant_id": "bigint",
+      "employee_id": "bigint",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "merchant_settings": {
+      "id": "bigint",
+      "merchant_id": "bigint",
+      "auto_accept_order": "tinyint",
+      "business_hours_start": "time",
+      "business_hours_end": "time",
+      "min_order_amount": "decimal(10,2)",
+      "notice_sound": "tinyint",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "message": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "from_user_id": "bigint",
+      "type": "varchar(20)",
+      "content": "varchar(500)",
+      "note_id": "bigint",
+      "is_read": "tinyint",
+      "create_time": "datetime"
+    },
+    "note": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "title": "varchar(200)",
+      "content": "text",
+      "images": "text",
+      "cover_image": "varchar(500)",
+      "tags": "varchar(255)",
+      "merchant_id": "bigint",
+      "dish_id": "bigint",
+      "order_id": "bigint",
+      "like_count": "int",
+      "collect_count": "int",
+      "comment_count": "int",
+      "share_count": "int",
+      "view_count": "int",
+      "status": "int",
+      "is_top": "int",
+      "is_featured": "int",
+      "rating_type": "varchar(20)",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "note_collect": {
+      "id": "bigint",
+      "note_id": "bigint",
+      "user_id": "bigint",
+      "create_time": "datetime"
+    },
+    "note_comment": {
+      "id": "bigint",
+      "note_id": "bigint",
+      "user_id": "bigint",
+      "parent_id": "bigint",
+      "reply_user_id": "bigint",
+      "content": "text",
+      "like_count": "int",
+      "status": "int",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "note_like": {
+      "id": "bigint",
+      "note_id": "bigint",
+      "user_id": "bigint",
+      "create_time": "datetime"
+    },
+    "notification": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "merchant_id": "bigint",
+      "title": "varchar(100)",
+      "content": "varchar(500)",
+      "notify_type": "varchar(50)",
+      "related_id": "bigint",
+      "is_read": "tinyint(1)",
+      "create_time": "datetime"
+    },
+    "order_completion_log": {
+      "id": "bigint",
+      "order_id": "bigint",
+      "merchant_id": "bigint",
+      "dish_count": "int",
+      "accepted_time": "datetime",
+      "completed_time": "datetime",
+      "serving_duration_seconds": "int",
+      "create_time": "datetime"
+    },
+    "order_detail": {
+      "id": "bigint",
+      "name": "varchar(50)",
+      "image": "varchar(100)",
+      "order_id": "bigint",
+      "dish_id": "bigint",
+      "setmeal_id": "bigint",
+      "dish_flavor": "varchar(50)",
+      "number": "int",
+      "amount": "decimal(10,2)"
+    },
+    "order_review": {
+      "id": "bigint",
+      "order_id": "bigint",
+      "user_id": "bigint",
+      "merchant_id": "bigint",
+      "rating": "tinyint",
+      "taste_rating": "tinyint",
+      "service_rating": "tinyint",
+      "speed_rating": "tinyint",
+      "content": "varchar(500)",
+      "merchant_reply": "text",
+      "merchant_reply_time": "datetime",
+      "images": "varchar(1000)",
+      "is_anonymous": "tinyint",
+      "status": "tinyint",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "orders": {
+      "id": "bigint",
+      "number": "varchar(50)",
+      "status": "int",
+      "refund_status": "tinyint",
+      "refund_reason": "varchar(200)",
+      "refund_amount": "decimal(10,2)",
+      "refund_time": "datetime",
+      "review_status": "tinyint",
+      "order_type": "tinyint(1)",
+      "scheduled_time": "datetime",
+      "reserved_time": "datetime",
+      "reserved_date": "date",
+      "is_reminded": "tinyint(1)",
+      "user_id": "bigint",
+      "merchant_id": "bigint",
+      "merchant_name": "varchar(50)",
+      "address_book_id": "bigint",
+      "order_time": "datetime",
+      "accepted_time": "datetime",
+      "completed_time": "datetime",
+      "picked_up_time": "datetime",
+      "checkout_time": "datetime",
+      "pay_method": "int",
+      "amount": "decimal(10,2)",
+      "remark": "varchar(100)",
+      "phone": "varchar(255)",
+      "address": "varchar(255)",
+      "user_name": "varchar(255)",
+      "consignee": "varchar(255)",
+      "delivery_type": "int",
+      "delivery_fee": "decimal(10,2)",
+      "canteen_id": "bigint",
+      "canteen_name": "varchar(100)",
+      "user_coupon_id": "bigint",
+      "coupon_amount": "decimal(10,2)"
+    },
+    "orders_merchant_backfill_backup": {
+      "order_id": "bigint",
+      "old_merchant_id": "bigint",
+      "old_canteen_id": "bigint",
+      "old_canteen_name": "varchar(100)",
+      "backup_time": "datetime"
+    },
+    "points_record": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "points": "int",
+      "type": "int",
+      "description": "varchar(200)",
+      "order_id": "bigint",
+      "create_time": "datetime"
+    },
+    "points_task": {
+      "id": "bigint",
+      "name": "varchar(50)",
+      "description": "varchar(200)",
+      "points": "int",
+      "type": "varchar(20)",
+      "icon": "varchar(50)",
+      "status": "int",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "setmeal": {
+      "id": "bigint",
+      "category_id": "bigint",
+      "name": "varchar(64)",
+      "price": "decimal(10,2)",
+      "status": "int",
+      "code": "varchar(32)",
+      "description": "varchar(512)",
+      "image": "varchar(255)",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint",
+      "is_deleted": "int"
+    },
+    "setmeal_dish": {
+      "id": "bigint",
+      "setmeal_id": "varchar(32)",
+      "dish_id": "varchar(32)",
+      "name": "varchar(32)",
+      "price": "decimal(10,2)",
+      "copies": "int",
+      "sort": "int",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint",
+      "is_deleted": "int"
+    },
+    "shopping_cart": {
+      "id": "bigint",
+      "name": "varchar(50)",
+      "image": "varchar(100)",
+      "canteen_id": "bigint",
+      "merchant_id": "bigint",
+      "user_id": "bigint",
+      "dish_id": "bigint",
+      "setmeal_id": "bigint",
+      "dish_flavor": "varchar(50)",
+      "number": "int",
+      "amount": "decimal(10,2)",
+      "create_time": "datetime"
+    },
+    "system_config": {
+      "id": "bigint",
+      "config_key": "varchar(100)",
+      "config_value": "varchar(500)",
+      "config_type": "varchar(50)",
+      "config_group": "varchar(50)",
+      "description": "varchar(200)",
+      "is_public": "tinyint(1)",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "user": {
+      "id": "bigint",
+      "name": "varchar(50)",
+      "phone": "varchar(100)",
+      "user_type": "tinyint",
+      "id_card": "varchar(18)",
+      "real_name": "varchar(50)",
+      "teacher_verified": "tinyint",
+      "sex": "varchar(2)",
+      "id_number": "varchar(18)",
+      "avatar": "varchar(500)",
+      "status": "int",
+      "balance": "decimal(10,2)",
+      "coupon_count": "int",
+      "signature": "varchar(100)",
+      "exp": "int",
+      "post_count": "int",
+      "collect_count": "int",
+      "like_count": "int",
+      "health_goal": "varchar(20)",
+      "daily_calorie_target": "int",
+      "dietary_restrictions": "varchar(255)",
+      "points": "int",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "user_browse_history": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "dish_id": "bigint",
+      "canteen_id": "bigint",
+      "category_id": "bigint",
+      "browse_time": "datetime",
+      "stay_duration": "int"
+    },
+    "user_coupon": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "coupon_id": "bigint",
+      "status": "int",
+      "used_time": "datetime",
+      "order_id": "bigint",
+      "expire_time": "datetime",
+      "create_time": "datetime",
+      "update_time": "datetime",
+      "create_user": "bigint",
+      "update_user": "bigint"
+    },
+    "user_favorite_dish": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "dish_id": "bigint",
+      "create_time": "datetime"
+    },
+    "user_favorite_merchant": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "merchant_id": "bigint",
+      "create_time": "datetime"
+    },
+    "user_feedback": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "type": "tinyint",
+      "merchant_id": "bigint",
+      "content": "varchar(1000)",
+      "images": "varchar(1000)",
+      "contact": "varchar(100)",
+      "status": "tinyint",
+      "reply": "varchar(1000)",
+      "create_time": "datetime",
+      "update_time": "datetime"
+    },
+    "user_preference": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "category_id": "bigint",
+      "preference_type": "varchar(50)",
+      "preference_value": "varchar(200)",
+      "confidence": "decimal(5,2)",
+      "update_time": "datetime"
+    },
+    "user_task_record": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "task_id": "bigint",
+      "complete_time": "datetime"
+    },
+    "v_merchant_black_list": {
+      "id": "bigint",
+      "name": "varchar(100)",
+      "image": "varchar(200)",
+      "description": "varchar(500)",
+      "rating": "decimal(3,2)",
+      "sales_count": "int",
+      "positive_count": "int",
+      "negative_count": "int",
+      "score": "bigint",
+      "negative_rate": "decimal(15,1)"
+    },
+    "v_merchant_red_list": {
+      "id": "bigint",
+      "name": "varchar(100)",
+      "image": "varchar(200)",
+      "description": "varchar(500)",
+      "rating": "decimal(3,2)",
+      "sales_count": "int",
+      "positive_count": "int",
+      "negative_count": "int",
+      "score": "bigint",
+      "positive_rate": "decimal(15,1)"
+    },
+    "websocket_connection": {
+      "id": "bigint",
+      "user_id": "bigint",
+      "user_type": "varchar(20)",
+      "session_id": "varchar(100)",
+      "connect_time": "datetime",
+      "disconnect_time": "datetime",
+      "ip_address": "varchar(50)"
+    }
+  }
+}

@@ -34,80 +34,18 @@ public class UserController {
     /**
      * 发送验证码
      */
+    @Autowired
+    private com.java_project.reggie.service.StudentAuthService studentAuthService;
+
     @PostMapping("/sendMsg")
-    public R<String> sendMsg(@RequestBody Map<String, String> params, HttpSession session) {
-        String phone = params.get("phone");
+    public R<String> sendMsg() { return R.error("短信登录已关闭，请使用账号密码"); }
 
-        if (phone == null || phone.isEmpty()) {
-            return R.error("手机号不能为空");
-        }
-
-        // 生成验证码
-        String code = String.valueOf((int)((Math.random() * 9 + 1) * 100000));
-
-        log.info("验证码：{}", code);
-
-        // 保存验证码到session
-        session.setAttribute(phone, code);
-
-        return R.success("验证码发送成功");
-    }
-
-    /**
-     * 用户登录
-     */
     @PostMapping("/login")
-    public R<Map<String, Object>> login(@RequestBody Map<String, String> params, HttpSession session) {
-        String phone = params.get("phone");
-        String code = params.get("code");
-
-        // 如果提供了验证码，则进行验证码校验
-        if (code != null && !code.isEmpty()) {
-            // 从session获取验证码
-            String savedCode = (String) session.getAttribute(phone);
-
-            // 验证码校验
-            if (savedCode == null || !savedCode.equals(code)) {
-                return R.error("验证码错误");
-            }
-        }
-        // 如果没有提供验证码，跳过验证（开发模式）
-
-        // 查询用户
-        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(User::getPhone, phone);
-        User user = userService.getOne(queryWrapper);
-
-        // 如果是新用户，自动注册
-        if (user == null) {
-            user = new User();
-            user.setPhone(phone);
-            user.setName("用户" + phone.substring(phone.length() - 4));
-            user.setStatus(1);
-            user.setBalance(java.math.BigDecimal.ZERO);
-            user.setCouponCount(0);
-            userService.save(user);
-        }
-
-        // 生成JWT Token
-            String token = JwtUtil.generateToken(user.getId(), user.getPhone());
-
-        // 保存到session
-        session.setAttribute("user", user.getId());
-
-        // 返回用户信息和token
-        Map<String, Object> result = new HashMap<>();
-        result.put("user", user);
-        result.put("token", token);
-
-        log.info("用户{}登录成功", phone);
-
-        return R.success(result);
+    public R<Map<String,Object>> login(@RequestBody Map<String,String> params, HttpSession session) {
+        session.invalidate();
+        return R.success(studentAuthService.login(params));
     }
 
-    /**
-     * 获取用户信息
-     */
     @GetMapping("/info")
     public R<User> info() {
         Long userId = BaseContext.getThreadLocal();
@@ -151,7 +89,9 @@ public class UserController {
             user.setSignature(userParam.getSignature());
         }
 
-        userService.updateById(user);
+        userService.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
+                .eq("id", userId).set("name", user.getName()).set("sex", user.getSex())
+                .set("avatar", user.getAvatar()).set("signature", user.getSignature()));
 
         // 返回更新后的用户信息（重新从数据库获取确保数据一致）
         User updatedUser = userService.getById(userId);
@@ -178,8 +118,8 @@ public class UserController {
             return R.error("用户不存在");
         }
 
-        user.setName(nickname);
-        userService.updateById(user);
+        userService.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
+                .eq("id", userId).set("name", nickname));
 
         log.info("用户{}修改昵称为：{}", userId, nickname);
 

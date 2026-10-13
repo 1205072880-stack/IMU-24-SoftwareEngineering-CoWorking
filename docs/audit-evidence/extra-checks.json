@@ -1,0 +1,62 @@
+[
+  {
+    "name": "concurrent_different_orders",
+    "status": "FAIL",
+    "detail": {
+      "initial_balance": 500,
+      "order_count": 8,
+      "price_yuan": 100,
+      "paid_orders": 8,
+      "final_balance": "200.00",
+      "api_codes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "name": "insufficient_balance",
+    "status": "PASS",
+    "detail": {
+      "code": 0,
+      "message": "余额不足",
+      "balance": "0.00"
+    }
+  },
+  {
+    "name": "merchant_dish_status",
+    "status": "PASS",
+    "detail": {
+      "off": "0",
+      "restored": 1
+    }
+  },
+  {
+    "name": "tables_and_views",
+    "status": "PASS",
+    "detail": {
+      "tables": 43,
+      "views": "2",
+      "missing_entity_mappings": [
+        {
+          "entity": "UserPreference",
+          "table": "user_preference",
+          "missing_columns": [
+            "dish_id",
+            "preference_score",
+            "order_count",
+            "last_order_time",
+            "create_time"
+          ]
+        }
+      ],
+      "foreign_keys": "0"
+    }
+  }
+]

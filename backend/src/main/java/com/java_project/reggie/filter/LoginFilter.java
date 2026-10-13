@@ -16,7 +16,8 @@ import java.io.IOException;
 /*
 * 检查用户是否登录
 * */
-@WebFilter(filterName = "loginFilter" , urlPatterns = "/*")//第二个参数是声明要拦截哪些路径
+// Legacy filter: not registered; authentication is handled by JwtAuthenticationFilter.
+////第二个参数是声明要拦截哪些路径
 @Slf4j
 public class LoginFilter implements Filter {
     //路径匹配器，用于来看当前路径是否在数组里，在就不拦截，不在就拦截

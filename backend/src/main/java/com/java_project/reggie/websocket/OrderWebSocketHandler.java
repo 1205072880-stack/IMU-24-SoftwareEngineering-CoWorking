@@ -27,8 +27,7 @@ public class OrderWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         // 从URL参数中获取商家ID
-        String query = session.getUri().getQuery();
-        Long merchantId = extractMerchantId(query);
+        Long merchantId = (Long) session.getAttributes().get("merchantId");
         
         if (merchantId != null) {
             merchantSessions.put(merchantId, session);
@@ -71,7 +70,7 @@ public class OrderWebSocketHandler extends TextWebSocketHandler {
      * 向指定商家发送新订单通知
      */
     public static void sendNewOrderNotification(Long merchantId, Map<String, Object> orderData) {
-        WebSocketSession session = merchantSessions.get(merchantId);
+        WebSocketSession session = merchantId == null ? null : merchantSessions.get(merchantId);
         if (session != null && session.isOpen()) {
             try {
                 Map<String, Object> notification = new HashMap<>();
@@ -99,26 +98,4 @@ public class OrderWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
-    /**
-     * 从查询参数中提取商家ID
-     */
-    private Long extractMerchantId(String query) {
-        if (query == null || query.isEmpty()) {
-            return null;
-        }
-        
-        String[] params = query.split("&");
-        for (String param : params) {
-            String[] keyValue = param.split("=");
-            if (keyValue.length == 2 && "merchantId".equals(keyValue[0])) {
-                try {
-                    return Long.parseLong(keyValue[1]);
-                } catch (NumberFormatException e) {
-                    log.error("解析merchantId失败: {}", keyValue[1]);
-                    return null;
-                }
-            }
-        }
-        return null;
-    }
 }

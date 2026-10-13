@@ -1,0 +1,19 @@
+﻿{
+    "java":  "java.exe : java version \"1.8.0_361\"\r\n所在位置 行:2 字符: 313\r\n+ ... _DISTRO_NAME;git=(\u0026 git --version);java=(\u0026 java -version 2\u003e\u00261 | Out-S ...\r\n+                                              ~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (java version \"1.8.0_361\":String) [], RemoteException\r\n    + FullyQualifiedErrorId : NativeCommandError\r\n \r\nJava(TM) SE Runtime Environment (build 1.8.0_361-b09)\r\nJava HotSpot(TM) 64-Bit Server VM (build 25.361-b09, mixed mode)\r\n",
+    "javaHome":  "D:\\soft\\Java\\jdk-1.8",
+    "javac":  "javac.exe : javac 1.8.0_421\r\n所在位置 行:2 字符: 355\r\n+ ... java -version 2\u003e\u00261 | Out-String);javac=(\u0026 javac -version 2\u003e\u00261 | Out-S ...\r\n+                                             ~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (javac 1.8.0_421:String) [], RemoteException\r\n    + FullyQualifiedErrorId : NativeCommandError\r\n \r\n",
+    "redisAvailable":  false,
+    "wslSession":  false,
+    "git":  "git version 2.51.0.windows.1",
+    "mysql":  "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe  Ver 8.0.46 for Win64 on x86_64 (MySQL Community Server - GPL)",
+    "dockerAvailable":  false,
+    "maven":  "Apache Maven 3.6.1 (d66c9c0b3152b2e69ee9bac180bb8fcc8e6af555; 2019-04-05T03:00:29+08:00)\r\nMaven home: D:\\softaware-maven\\apache-maven-3.6.1\\bin\\..\r\nJava version: 1.8.0_421, vendor: Oracle Corporation, runtime: D:\\soft\\Java\\jdk-1.8\\jre\r\nDefault locale: zh_CN, platform encoding: GBK\r\nOS name: \"windows 11\", version: \"10.0\", arch: \"amd64\", family: \"windows\"\r\n",
+    "composeStandaloneAvailable":  false,
+    "commit":  "19e3695125b7cb2963f40abc6d05f97ddbf931b1",
+    "shell":  "5.1.26100.9444",
+    "npm":  "11.13.0",
+    "node":  "v24.16.0",
+    "sshSession":  false,
+    "branch":  "main",
+    "os":  "Microsoft Windows NT 10.0.26200.0"
+}

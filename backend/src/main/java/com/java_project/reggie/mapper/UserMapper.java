@@ -6,4 +6,6 @@ import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
 public interface UserMapper extends BaseMapper<User> {
+    @org.apache.ibatis.annotations.Select("SELECT * FROM user WHERE id=#{id} FOR UPDATE")
+    User selectForUpdate(@org.apache.ibatis.annotations.Param("id") Long id);
 }

@@ -40,6 +40,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public R<String> globalExceptionHandler(Exception e){
         log.error("服务器内部异常: {}", e.getMessage(), e);
-        return R.error("服务器内部错误: " + e.getMessage());
+        return R.error("服务器内部错误，请联系管理员");
     }
 }

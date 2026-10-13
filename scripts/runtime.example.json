@@ -1,0 +1,6 @@
+{
+  "database": "campus_repair_20261012",
+  "username": "root",
+  "password": "REPLACE_WITH_LOCAL_MYSQL_PASSWORD",
+  "jwtSecret": "REPLACE_WITH_RANDOM_SECRET_AT_LEAST_32_BYTES"
+}

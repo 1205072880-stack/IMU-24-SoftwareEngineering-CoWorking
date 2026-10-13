@@ -1,100 +1,44 @@
 package com.java_project.reggie.controller;
-
-import com.java_project.reggie.common.BaseContext;
-import com.java_project.reggie.common.R;
-import com.java_project.reggie.entity.Orders;
-import com.java_project.reggie.entity.User;
-import com.java_project.reggie.service.MerchantSettingsService;
-import com.java_project.reggie.service.OrderService;
-import com.java_project.reggie.service.UserService;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
+import com.java_project.reggie.common.*;
+import com.java_project.reggie.entity.*;
+import com.java_project.reggie.mapper.*;
+import com.java_project.reggie.service.*;
+import org.junit.jupiter.api.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.Map;
-
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-@ExtendWith(MockitoExtension.class)
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 class PaymentFlowTest {
-
-    @InjectMocks
-    private PaymentController paymentController;
-
-    @Mock
-    private UserService userService;
-    @Mock
-    private OrderService orderService;
-    @Mock
-    private MerchantSettingsService merchantSettingsService;
-
-    @AfterEach
-    void clearContext() {
-        BaseContext.setThreadLocal(null);
-    }
-
-    @Test
-    void balancePayShouldUseYuanAgainstCentsOrderAmount() {
-        BaseContext.setThreadLocal(1L);
-
-        Orders order = new Orders();
-        order.setId(9001L);
-        order.setUserId(1L);
-        order.setStatus(1);
-        order.setAmount(new BigDecimal("15000")); // 150.00元（分）
-
-        User user = new User();
-        user.setId(1L);
-        user.setBalance(new BigDecimal("200.00")); // 元
-
-        when(orderService.getById(9001L)).thenReturn(order);
-        when(userService.getById(1L)).thenReturn(user);
-
-        Map<String, Object> req = new HashMap<String, Object>();
-        req.put("orderId", "9001");
-        req.put("payMethod", 3);
-
-        R<Map<String, Object>> result = paymentController.pay(req);
-
-        Assertions.assertEquals(Integer.valueOf(1), result.getCode());
-
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userService).updateById(userCaptor.capture());
-        Assertions.assertEquals(new BigDecimal("50.00"), userCaptor.getValue().getBalance());
-    }
-
-    @Test
-    void balancePayShouldFailWhenYuanIsReallyInsufficient() {
-        BaseContext.setThreadLocal(2L);
-
-        Orders order = new Orders();
-        order.setId(9002L);
-        order.setUserId(2L);
-        order.setStatus(1);
-        order.setAmount(new BigDecimal("20000")); // 200.00元（分）
-
-        User user = new User();
-        user.setId(2L);
-        user.setBalance(new BigDecimal("100.00"));
-
-        when(orderService.getById(9002L)).thenReturn(order);
-        when(userService.getById(2L)).thenReturn(user);
-
-        Map<String, Object> req = new HashMap<String, Object>();
-        req.put("orderId", "9002");
-        req.put("payMethod", 3);
-
-        R<Map<String, Object>> result = paymentController.pay(req);
-
-        Assertions.assertEquals(Integer.valueOf(0), result.getCode());
-        Assertions.assertEquals("余额不足", result.getMsg());
-    }
+ private OrderMapper orders; private UserMapper users; private JdbcTemplate jdbc; private WalletService wallet;
+ @BeforeEach void setup() {
+  orders=mock(OrderMapper.class);users=mock(UserMapper.class);
+  jdbc=mock(JdbcTemplate.class, call -> call.getMethod().getName().equals("update") ? 1 : RETURNS_DEFAULTS.answer(call));
+  wallet=new WalletService(jdbc,orders,users,mock(AuthHelper.class),mock(MerchantSettingsService.class));
+  BaseContext.authenticate(1L,"user","student");
+ }
+ @AfterEach void cleanup() {BaseContext.clear();}
+ private void pending(String price,String balance) {
+  Orders o=new Orders();o.setId(9L);o.setUserId(1L);o.setStatus(1);o.setAmount(new BigDecimal(price));when(orders.selectForUpdate(9L)).thenReturn(o);
+  User u=new User();u.setId(1L);u.setBalance(new BigDecimal(balance));when(users.selectForUpdate(1L)).thenReturn(u);
+ }
+ @Test void balancePayShouldUseYuanAgainstCentsOrderAmount() {
+  pending("15000","200.00"); Map<String,Object> result=wallet.pay(9L);
+  Assertions.assertEquals(new BigDecimal("50.00"),result.get("balance"));
+  verify(jdbc).update("UPDATE user SET balance=? WHERE id=?",new BigDecimal("50.00"),1L);
+ }
+ @Test void balancePayShouldFailWhenYuanIsReallyInsufficient() {
+  pending("20000","100.00");Assertions.assertThrows(CustomException.class,()->wallet.pay(9L));verifyNoInteractions(jdbc);
+ }
+ @Test void cancelledOrderMustNotLookPaid() {
+  Orders o=new Orders();o.setId(9L);o.setUserId(1L);o.setStatus(6);when(orders.selectForUpdate(9L)).thenReturn(o);
+  Assertions.assertThrows(CustomException.class,()->wallet.pay(9L));verifyNoInteractions(users,jdbc);
+ }
+ @Test void studentCannotPaySomeoneElsesOrder() {
+  Orders o=new Orders();o.setUserId(2L);when(orders.selectForUpdate(9L)).thenReturn(o);
+  Assertions.assertThrows(CustomException.class,()->wallet.pay(9L));verifyNoInteractions(users,jdbc);
+ }
+ @Test void nullOrFractionalCentsMustNotBecomeFreePayment() {
+  pending("1.5","100.00");Assertions.assertThrows(CustomException.class,()->wallet.pay(9L));verifyNoInteractions(jdbc);
+ }
 }

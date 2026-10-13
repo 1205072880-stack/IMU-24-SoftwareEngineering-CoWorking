@@ -15,6 +15,12 @@ import java.util.List;
 @Slf4j
 @Configuration
 public class WebMvcConfig extends WebMvcConfigurationSupport {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AccessInterceptor accessInterceptor;
+    @Override
+    protected void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        registry.addInterceptor(accessInterceptor);
+    }
     /*
     * 配置静态资源映射
     *@param registry

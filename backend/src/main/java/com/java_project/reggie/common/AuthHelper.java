@@ -27,7 +27,7 @@ public class AuthHelper {
      */
     public Employee getCurrentEmployee() {
         Long empId = BaseContext.getThreadLocal();
-        if (empId == null) {
+        if (empId == null || !"employee".equals(BaseContext.getType())) {
             return null;
         }
         return employeeService.getById(empId);
@@ -83,7 +83,7 @@ public class AuthHelper {
         
         if (isMerchant()) {
             Long currentMerchantId = getCurrentMerchantId();
-            return merchantId.equals(currentMerchantId); // 商家只能访问自己的数据
+            return merchantId != null && merchantId.equals(currentMerchantId); // 商家只能访问自己的数据
         }
         
         return false;

@@ -19,6 +19,8 @@ public class Category implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
+    // null 为管理员维护的共享分类；商家仅管理自己的分类。
+    private Long merchantId;
 
 
     //类型 1 菜品分类 2 套餐分类

@@ -17,6 +17,8 @@ public class Employee implements Serializable {
 
     private String name;
 
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    @lombok.ToString.Exclude
     private String password;
 
     private String phone;

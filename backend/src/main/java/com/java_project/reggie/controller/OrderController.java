@@ -277,185 +277,20 @@ public class OrderController {
     /*管理端点击派送 / 更新订单状态*/
     @PutMapping
     public R<String> updateOrderStatus(@RequestBody java.util.Map<String, Object> request) {
-        Object idObj = request.get("id");
-        Object statusObj = request.get("status");
-
-        if (idObj == null || statusObj == null) {
-            return R.error("参数缺失");
-        }
-
-        Long orderId;
-        Integer targetStatus;
-        try {
-            orderId = Long.valueOf(String.valueOf(idObj));
-            targetStatus = Integer.valueOf(String.valueOf(statusObj));
-        } catch (Exception e) {
-            log.warn("更新订单状态参数解析失败: id={}, status={}", idObj, statusObj);
-            return R.error("参数格式错误");
-        }
-
-        log.info("更新订单状态: orderId={}, status={}", orderId, targetStatus);
-
-        // 获取订单信息（用于ETA记录和偏好更新）
-        Orders existingOrder = orderService.getById(orderId);
-        if (existingOrder == null) {
-            return R.error("订单不存在");
-        }
-
-        // 权限控制：商家只能操作自己商家的订单，管理员可操作全部
-        if (authHelper.isMerchant()) {
-            Long merchantId = authHelper.getCurrentMerchantId();
-            if (merchantId == null || existingOrder.getMerchantId() == null || !merchantId.equals(existingOrder.getMerchantId())) {
-                return R.error("无权操作此订单");
-            }
-        } else if (!authHelper.isAdmin()) {
-            return R.error("无权操作此订单");
-        }
-
-        // 状态流转保护，防止非法跳转
-        Integer currentStatus = existingOrder.getStatus();
-        if (!isValidOrderStatusTransition(currentStatus, targetStatus)) {
-            return R.error("订单状态流转非法: " + currentStatus + " -> " + targetStatus);
-        }
-
-        boolean statusChanged = !currentStatus.equals(targetStatus);
-        boolean updated = orderService.updateOrderStatus(orderId, targetStatus);
-
-        if (updated) {
-            // === ETA数据采集: 订单状态变为“已接单/制作中”(2) 时，记录接单时间 ===
-            if (statusChanged && targetStatus == 2) {
-                try {
-                    existingOrder.setStatus(targetStatus);
-                    existingOrder.setAcceptedTime(LocalDateTime.now());
-                    orderService.updateById(existingOrder);
-                    log.info("订单{}已接单，记录接单时间", orderId);
-                } catch (Exception e) {
-                    log.warn("记录接单时间失败", e);
-                }
-            }
-
-            // === ETA数据采集: 订单状态变为“已出餐/已派送”(3) 时，记录出餐完成日志 ===
-            if (statusChanged && targetStatus == 3) {
-                try {
-                    existingOrder.setStatus(targetStatus);
-                    // 更新订单出餐完成时间
-                    existingOrder.setCompletedTime(LocalDateTime.now());
-                    orderService.updateById(existingOrder);
-
-                    // 计算菜品数量
-                    LambdaQueryWrapper<OrderDetail> detailWrapper = new LambdaQueryWrapper<>();
-                    detailWrapper.eq(OrderDetail::getOrderId, existingOrder.getId());
-                    List<OrderDetail> details = orderDtailService.list(detailWrapper);
-                    int dishCount = details.stream().mapToInt(OrderDetail::getNumber).sum();
-
-                    // 写入出餐日志（供ETA算法使用）
-                    if (existingOrder.getMerchantId() != null) {
-                        etaService.recordOrderCompletion(
-                            existingOrder.getId(),
-                            existingOrder.getMerchantId(),
-                            dishCount
-                        );
-                    }
-                    log.info("订单{}已出餐，记录出餐日志", orderId);
-                } catch (Exception e) {
-                    log.warn("记录出餐日志失败", e);
-                }
-            }
-
-            // === 订单完成(4/5)时，更新用户偏好数据（供推荐算法使用） ===
-            if (statusChanged && (targetStatus == 4 || targetStatus == 5)) {
-                try {
-                    recommendationService.updateUserPreferenceByOrder(existingOrder.getUserId());
-                } catch (Exception e) {
-                    log.warn("更新用户偏好数据失败", e);
-                }
-            }
-
-            // 任务奖励：完成订单 +10经验（仅在真实状态变更到已完成时触发）
-            if (statusChanged && targetStatus == 5) {
-                try {
-                    grantOrderCompleteExp(existingOrder.getUserId(), 10);
-                } catch (Exception e) {
-                    log.warn("发放订单完成经验失败: orderId={}", orderId, e);
-                }
-            }
-
-            return R.success("Order status updated successfully.");
-        } else {
-            return R.error("修改失败");
-        }
+        Long id;
+        Integer target;
+        try { id = Long.valueOf(String.valueOf(request.get("id"))); target = Integer.valueOf(String.valueOf(request.get("status"))); }
+        catch (RuntimeException e) { throw new CustomException("订单参数无效"); }
+        walletService.transition(id, target);
+        return R.success("订单状态已更新");
     }
 
-    private boolean isValidOrderStatusTransition(Integer currentStatus, Integer targetStatus) {
-        if (currentStatus == null || targetStatus == null) {
-            return false;
-        }
-        if (currentStatus.equals(targetStatus)) {
-            return true;
-        }
+    @Autowired
+    private com.java_project.reggie.service.WalletService walletService;
 
-        // 允许：待接单(2)->制作中(3)->配送中(4)->已完成(5)
-        // 允许：待接单(2)->已取消(6)
-        // 允许：制作中(3)->已取消(6)（特殊场景）
-        if (currentStatus == 2 && (targetStatus == 3 || targetStatus == 6)) {
-            return true;
-        }
-        if (currentStatus == 3 && (targetStatus == 4 || targetStatus == 6)) {
-            return true;
-        }
-        if (currentStatus == 4 && targetStatus == 5) {
-            return true;
-        }
-
-        // 已完成/已取消为终态，不允许再变更
-        return false;
-    }
-
-    private void grantOrderCompleteExp(Long userId, int expDelta) {
-        if (userId == null) {
-            return;
-        }
-        com.java_project.reggie.entity.User user = userService.getById(userId);
-        if (user == null) {
-            return;
-        }
-        int exp = user.getExp() == null ? 0 : user.getExp();
-        user.setExp(Math.max(0, exp + expDelta));
-        userService.updateById(user);
-    }
-
-    /**
-     * 删除订单（管理端/商家端）
-     */
     @DeleteMapping("/{id}")
     public R<String> deleteOrder(@PathVariable Long id) {
-        log.info("删除订单: id={}", id);
-        
-        Orders order = orderService.getById(id);
-        if (order == null) {
-            return R.error("订单不存在");
-        }
-        
-        // 只允许删除已完成或已取消的订单
-        if (order.getStatus() != 5 && order.getStatus() != 6) {
-            return R.error("只能删除已完成或已取消的订单");
-        }
-        
-        // 商家权限检查
-        if (authHelper.isMerchant()) {
-            Long merchantId = authHelper.getCurrentMerchantId();
-            if (merchantId != null && !order.getMerchantId().equals(merchantId)) {
-                return R.error("无权删除此订单");
-            }
-        }
-        
-        boolean deleted = orderService.removeById(id);
-        
-        if (deleted) {
-            return R.success("订单删除成功");
-        }
-        
-        return R.error("删除失败");
+        return R.error("订单属于交易审计记录，不允许物理删除");
     }
 
     /**
@@ -463,30 +298,8 @@ public class OrderController {
      */
     @PutMapping("/cancel/{id}")
     public R<String> cancelOrder(@PathVariable Long id) {
-        Long userId = BaseContext.getThreadLocal();
-        log.info("用户{}取消订单：{}", userId, id);
-
-        Orders order = orderService.getById(id);
-        if (order == null) {
-            return R.error("订单不存在");
-        }
-
-        // 验证订单所属用户
-        if (!order.getUserId().equals(userId)) {
-            return R.error("无权操作此订单");
-        }
-
-        // 只能取消待付款状态的订单
-        if (order.getStatus() != 1) {
-            return R.error("该订单不可取消");
-        }
-
-        // 更新订单状态为已取消(6)
-        order.setStatus(6);
-        orderService.updateById(order);
-
-        log.info("订单{}已取消", id);
-        return R.success("订单已取消");
+        walletService.cancel(id);
+        return R.success("订单已取消，已付款项已退回钱包");
     }
 
     /**
@@ -494,40 +307,7 @@ public class OrderController {
      */
     @PostMapping("/refund/{id}")
     public R<String> applyRefund(@PathVariable Long id, @RequestBody java.util.Map<String, String> request) {
-        Long userId = BaseContext.getThreadLocal();
-        String reason = request.get("reason");
-        
-        log.info("用户{}申请退款，订单：{}，原因：{}", userId, id, reason);
-
-        Orders order = orderService.getById(id);
-        if (order == null) {
-            return R.error("订单不存在");
-        }
-
-        // 验证订单所属用户
-        if (!order.getUserId().equals(userId)) {
-            return R.error("无权操作此订单");
-        }
-
-        // 只能对已完成或已取消的订单申请退款
-        if (order.getStatus() != 5 && order.getStatus() != 6) {
-            return R.error("该订单不可退款");
-        }
-
-        // 检查是否已经申请过退款
-        if (order.getRefundStatus() != null && order.getRefundStatus() > 0) {
-            return R.error("该订单已申请退款");
-        }
-
-        // 更新退款信息
-        order.setRefundStatus(1); // 退款申请中
-        order.setRefundReason(reason);
-        order.setRefundAmount(order.getAmount()); // 全额退款
-        order.setRefundTime(java.time.LocalDateTime.now());
-        
-        orderService.updateById(order);
-
-        log.info("订单{}退款申请已提交", id);
-        return R.success("退款申请已提交，请等待审核");
+        walletService.requestRefund(id, request.get("reason"));
+        return R.success("退款申请已提交");
     }
 }

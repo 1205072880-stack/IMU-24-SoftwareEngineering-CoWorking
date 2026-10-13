@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/merchant")
 public class MerchantController {
+    @Autowired private com.java_project.reggie.common.AuthHelper auth;
 
     @Autowired
     private MerchantService merchantService;
@@ -253,6 +254,7 @@ public class MerchantController {
      */
     @GetMapping("/byEmployee/{employeeId}")
     public R<Merchant> getByEmployeeId(@PathVariable Long employeeId) {
+        if (!auth.isAdmin() && !employeeId.equals(com.java_project.reggie.common.BaseContext.getThreadLocal())) return R.error("无权查询此商家");
         log.info("根据员工ID查询商家: employeeId={}", employeeId);
         
         try {
@@ -362,6 +364,12 @@ public class MerchantController {
      */
     @PutMapping
     public R<String> update(@RequestBody Merchant merchant) {
+        if (!auth.canAccessMerchant(merchant.getId())) return R.error("无权修改此商家");
+        if (auth.isMerchant()) {
+            Merchant safe = new Merchant(); safe.setId(merchant.getId()); safe.setName(merchant.getName());
+            safe.setDescription(merchant.getDescription()); safe.setImage(merchant.getImage());
+            merchant = safe;
+        }
         log.info("更新商家: {}", merchant);
         
         boolean updated = merchantService.updateById(merchant);
@@ -381,6 +389,8 @@ public class MerchantController {
      */
     @PutMapping("/status/{id}")
     public R<String> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
+        if (!auth.canAccessMerchant(id)) return R.error("无权修改此商家");
+        if (status != 0 && status != 1) return R.error("状态无效");
         log.info("更新商家状态: id={}, status={}", id, status);
         
         Merchant merchant = new Merchant();

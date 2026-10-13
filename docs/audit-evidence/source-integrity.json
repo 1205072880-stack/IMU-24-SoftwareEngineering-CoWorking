@@ -1,0 +1,22 @@
+{
+  "mini_program_pages": 33,
+  "missing_page_files": [],
+  "dish_image_references": 34,
+  "local_dish_image_references": 34,
+  "missing_local_dish_images": [
+    "breakfast_set.jpg",
+    "business_set_a.jpg",
+    "business_set_b.jpg",
+    "cod_fish.jpg",
+    "beef_steak.jpg",
+    "organic_veg.jpg",
+    "chicken_soup.jpg",
+    "fish_maw_soup.jpg",
+    "multi_grain_rice.jpg",
+    "whole_wheat_bun.jpg",
+    "acab7eae-c65d-4b13-a3ef-46ff521341bd.png",
+    "acab7eae-c65d-4b13-a3ef-46ff521341bd.png"
+  ],
+  "table_engines": "InnoDB\t43\r\nNULL\t2",
+  "git_submodules": false
+}

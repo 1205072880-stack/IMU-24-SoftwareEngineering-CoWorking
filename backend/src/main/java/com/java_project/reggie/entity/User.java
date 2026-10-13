@@ -19,6 +19,12 @@ public class User implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @lombok.ToString.Exclude
+    private String passwordHash;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @TableField(updateStrategy = com.baomidou.mybatisplus.annotation.FieldStrategy.NEVER)
+    private Integer tokenVersion = 0;
 
 
     //姓名
@@ -62,6 +68,7 @@ public class User implements Serializable {
 
 
     //账户余额（元）
+    @TableField(updateStrategy = com.baomidou.mybatisplus.annotation.FieldStrategy.NEVER)
     private BigDecimal balance = BigDecimal.ZERO;
 
 

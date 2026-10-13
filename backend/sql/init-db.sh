@@ -1,17 +1,8 @@
 #!/bin/bash
-# ============================================
-# 数据库初始化入口脚本
-# 仅执行 reggie.sql
-# ============================================
-
-echo "=========================================="
-echo "  开始初始化数据库: reggie"
-echo "=========================================="
-
-# 1. 主数据库结构和初始数据
-echo "[1/1] 导入 reggie.sql ..."
-mysql -u root -p"${MYSQL_ROOT_PASSWORD}" reggie < /docker-entrypoint-initdb.d/sql/reggie.sql
-
-echo "=========================================="
-echo "  数据库初始化完成！"
-echo "=========================================="
+set -euo pipefail
+# Only runs automatically for a fresh Docker MySQL data volume.
+export MYSQL_PWD="${MYSQL_ROOT_PASSWORD}"
+mysql -u root reggie < /docker-entrypoint-initdb.d/sql/reggie.sql
+mysql -u root reggie < /docker-entrypoint-initdb.d/sql/migrations/V2__security_wallet.sql
+unset MYSQL_PWD
+echo "Baseline and V2 migration imported."

@@ -1,245 +1,87 @@
 package com.java_project.reggie.service.impl;
-
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.java_project.reggie.common.BaseContext;
-import com.java_project.reggie.common.CustomException;
+import com.java_project.reggie.common.*;
 import com.java_project.reggie.entity.*;
-import com.java_project.reggie.mapper.OrderMapper;
+import com.java_project.reggie.mapper.*;
 import com.java_project.reggie.service.*;
-import com.java_project.reggie.websocket.OrderWebSocketHandler;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-@Slf4j
-
+import java.util.*;
 @Service
 public class OrderServiceImpl extends ServiceImpl<OrderMapper,Orders> implements OrderService {
-    @Autowired
-    private ShoppingCartService shoppingCartService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private AddressService addressService;
-    @Autowired
-    private OrderDtailService orderDtailService;
-    @Autowired
-    private OrderMapper orderMapper;
-    @Autowired
-    private UserCouponService userCouponService;
-    
-    @Autowired
-    private CanteenService canteenService;
-    
-    @Autowired
-    private MerchantService merchantService;
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private MerchantSettingsService merchantSettingsService;
-
-
-    /**
-     * 用户下单
-     * @param orders
-     */
-    @Transactional
-    public void submit(Orders orders) {
-        //获得当前用户id
-        Long userId = BaseContext.getThreadLocal();
-
-        //查询当前用户的购物车数据
-        LambdaQueryWrapper<ShoppingCart> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ShoppingCart::getUserId,userId);
-        List<ShoppingCart> shoppingCarts = shoppingCartService.list(wrapper);
-
-        if(shoppingCarts == null || shoppingCarts.size() == 0){
-            throw new CustomException("购物车为空，不能下单");
-        }
-
-        //查询用户数据
-        User user = userService.getById(userId);
-        
-        // 从购物车获取食堂和商家信息
-        if (!shoppingCarts.isEmpty()) {
-            ShoppingCart firstItem = shoppingCarts.get(0);
-            orders.setCanteenId(firstItem.getCanteenId());
-            orders.setMerchantId(firstItem.getMerchantId());
-            
-            // 查询食堂名称
-            if (firstItem.getCanteenId() != null) {
-                Canteen canteen = canteenService.getById(firstItem.getCanteenId());
-                if (canteen != null) {
-                    orders.setCanteenName(canteen.getName());
-                }
-            }
-            
-            // 查询商家名称
-            if (firstItem.getMerchantId() != null) {
-                Merchant merchant = merchantService.getById(firstItem.getMerchantId());
-                if (merchant != null) {
-                    orders.setMerchantName(merchant.getName());
-                }
-            }
-        }
-
-        //查询地址数据（仅在外送时需要）
-        AddressBook addressBook = null;
-        if (orders.getDeliveryType() != null && orders.getDeliveryType() == 2) {
-            // 外送时需要地址
-        Long addressBookId = orders.getAddressBookId();
-            if(addressBookId == null){
-                throw new CustomException("外送订单必须选择收货地址");
-            }
-            addressBook = addressService.getById(addressBookId);
-        if(addressBook == null){
-                throw new CustomException("收货地址不存在，不能下单");
-            }
-        }
-
-        long orderId = IdWorker.getId();//订单号
-
-        // 使用BigDecimal计算总金额，避免精度问题
-        final BigDecimal[] totalDishAmount = {BigDecimal.ZERO};
-
-        List<OrderDetail> orderDetails = shoppingCarts.stream().map((item) -> {
-            OrderDetail orderDetail = new OrderDetail();
-            orderDetail.setOrderId(orderId);
-            orderDetail.setNumber(item.getNumber());
-            orderDetail.setDishFlavor(item.getDishFlavor());
-            orderDetail.setDishId(item.getDishId());
-            orderDetail.setSetmealId(item.getSetmealId());
-            orderDetail.setName(item.getName());
-            orderDetail.setImage(item.getImage());
-            orderDetail.setAmount(item.getAmount());
-            // 累加金额：单价 * 数量
-            totalDishAmount[0] = totalDishAmount[0].add(item.getAmount().multiply(new BigDecimal(item.getNumber())));
-            return orderDetail;
-        }).collect(Collectors.toList());
-
-
-        // 计算总金额（菜品金额）
-        BigDecimal dishAmount = totalDishAmount[0];
-        
-        // 处理配送方式和配送费
-        if (orders.getDeliveryType() == null) {
-            orders.setDeliveryType(1); // 默认自取
-        }
-        
-        // 计算配送费（单位：分）
-        BigDecimal deliveryFee = BigDecimal.ZERO;
-        if (orders.getDeliveryType() == 2) {
-            // 外送收取配送费（可根据距离动态计算）
-            deliveryFee = new BigDecimal("300"); // 固定3元配送费（300分）
-        }
-        orders.setDeliveryFee(deliveryFee);
-        
-        // 处理优惠券
-        BigDecimal couponAmount = BigDecimal.ZERO;
-        if (orders.getUserCouponId() != null) {
-            UserCoupon userCoupon = userCouponService.getById(orders.getUserCouponId());
-            if (userCoupon != null && userCoupon.getStatus() == 0) {
-                // 验证优惠券是否过期
-                if (userCoupon.getExpireTime().isAfter(LocalDateTime.now())) {
-                    Coupon coupon = couponService.getById(userCoupon.getCouponId());
-                    if (coupon != null) {
-                        // 验证订单金额是否满足优惠券使用条件
-                        if (dishAmount.compareTo(coupon.getMinAmount()) >= 0) {
-                            couponAmount = coupon.getAmount();
-                        } else {
-                            throw new CustomException("订单金额不满足优惠券使用条件");
-                        }
-                    }
-                } else {
-                    throw new CustomException("优惠券已过期");
-                }
-            } else {
-                throw new CustomException("优惠券无效或已使用");
-            }
-        }
-        orders.setCouponAmount(couponAmount);
-        
-        // 计算最终总金额 = 菜品金额 + 配送费 - 优惠券优惠
-        BigDecimal totalAmount = dishAmount.add(deliveryFee).subtract(couponAmount);
-        // 确保总金额不为负数
-        if (totalAmount.compareTo(BigDecimal.ZERO) < 0) {
-            totalAmount = BigDecimal.ZERO;
-        }
-        
-        orders.setId(orderId);
-        orders.setOrderTime(LocalDateTime.now());
-        // 注意：checkout_time在支付成功后才设置，提交订单时不设置
-        // orders.setCheckoutTime(LocalDateTime.now());
-        
-        // 订单提交后状态为待付款(1)，支付成功后才变为待接单(2)或制作中(3)
-        orders.setStatus(1); // 1-待付款
-        orders.setAmount(totalAmount); // 总金额（含配送费）
-        orders.setUserId(userId);
-        orders.setNumber(String.valueOf(orderId));
-        //orders.setUserName(user.getName());
-        
-        // 根据配送方式设置地址信息
-        if (orders.getDeliveryType() == 1) {
-            // 到店自取
-            orders.setConsignee(user.getName() != null ? user.getName() : "");
-            orders.setPhone(user.getPhone() != null ? user.getPhone() : "");
-            orders.setAddress("到店自取");
-        } else {
-            // 外送
-        orders.setConsignee(addressBook.getConsignee());
-        orders.setPhone(addressBook.getPhone());
-        orders.setAddress((addressBook.getProvinceName() == null ? "" : addressBook.getProvinceName())
-                + (addressBook.getCityName() == null ? "" : addressBook.getCityName())
-                + (addressBook.getDistrictName() == null ? "" : addressBook.getDistrictName())
-                + (addressBook.getDetail() == null ? "" : addressBook.getDetail()));
-        }
-        
-        //向订单表插入数据，一条数据
-        this.save(orders);
-
-        //向订单明细表插入数据，多条数据
-        orderDtailService.saveBatch(orderDetails);
-        
-        // 更新优惠券状态为已使用
-        if (orders.getUserCouponId() != null) {
-            UserCoupon userCoupon = userCouponService.getById(orders.getUserCouponId());
-            if (userCoupon != null) {
-                userCoupon.setStatus(1); // 1-已使用
-                userCoupon.setUsedTime(LocalDateTime.now());
-                userCoupon.setOrderId(orderId);
-                userCouponService.updateById(userCoupon);
-            }
-        }
-
-        //清空购物车数据
-        shoppingCartService.remove(wrapper);
-        
-        // 订单提交成功，状态为待付款，WebSocket通知在支付成功后发送
-        log.info("订单{}创建成功，状态：待付款，总金额：{}元", orderId, totalAmount);
-        log.info("等待用户支付...");
-    }
-
-
-
-    public boolean updateOrderStatus(Long id, Integer status) {
-        // 创建一个更新的 Order 对象
-        Orders order = new Orders();
-        order.setId(id);
-        order.setStatus(status);
-
-        // 使用MyBatis-Plus的更新方法
-        int updatedRows = orderMapper.updateById(order);
-
-        return updatedRows > 0;
-    }
+ @Autowired private ShoppingCartService carts;
+ @Autowired private PricingService pricing;
+ @Autowired private UserMapper users;
+ @Autowired private AddressService addresses;
+ @Autowired private OrderDtailService details;
+ @Autowired private MerchantService merchants;
+ @Autowired private CanteenService canteens;
+ @Autowired private JdbcTemplate jdbc;
+ /** 第一步锁定购物车，第二步重新定价与验归属，第三步同事务保存订单明细。 */
+ @Transactional
+ public void submit(Orders input) {
+  if(!BaseContext.isStudent()) throw new CustomException("仅学生可以下单");
+  Long uid=BaseContext.getThreadLocal();User user=users.selectForUpdate(uid);
+  if(user==null || !Integer.valueOf(1).equals(user.getStatus())) throw new CustomException("账户不可用");
+  LambdaQueryWrapper<ShoppingCart> filter=new LambdaQueryWrapper<ShoppingCart>().eq(ShoppingCart::getUserId,uid).orderByAsc(ShoppingCart::getDishId).orderByAsc(ShoppingCart::getSetmealId);
+  List<ShoppingCart> items=carts.list(filter);
+  if(items.isEmpty()) throw new CustomException("购物车为空");
+  Orders order=new Orders(); order.setId(IdWorker.getId());order.setNumber(order.getId().toString());
+  order.setUserId(uid);order.setOrderTime(LocalDateTime.now());order.setStatus(1);order.setPayMethod(3);
+  order.setUserName(user.getName());order.setConsignee(user.getName());order.setPhone(user.getPhone());
+  order.setDeliveryType(input.getDeliveryType()==null?1:input.getDeliveryType());
+  if(order.getDeliveryType()!=1 && order.getDeliveryType()!=2) throw new CustomException("配送方式无效");
+  order.setAddress("到店自取");order.setDeliveryFee(BigDecimal.ZERO);
+  if(order.getDeliveryType()==2) {
+   AddressBook a=input.getAddressBookId()==null?null:addresses.getById(input.getAddressBookId());
+   if(a==null || !uid.equals(a.getUserId())) throw new CustomException("地址不属于当前用户");
+   order.setAddressBookId(a.getId());order.setAddress(a.getDetail());order.setConsignee(a.getConsignee());order.setPhone(a.getPhone());order.setDeliveryFee(new BigDecimal("300"));
+  }
+  int type=input.getOrderType()==null?1:input.getOrderType();
+  if(type!=1 && type!=2) throw new CustomException("订单类型无效");
+  order.setOrderType(type);
+  if(type==2) {
+   LocalDateTime time=input.getScheduledTime();
+   if(time==null || time.isBefore(LocalDateTime.now()) || time.isAfter(LocalDateTime.now().plusDays(7))) throw new CustomException("预约时间必须在未来7天内");
+   order.setScheduledTime(time);
+  }
+  if(input.getRemark()!=null && input.getRemark().length()>100) throw new CustomException("备注最多100字");
+  order.setRemark(input.getRemark());
+  BigDecimal total=BigDecimal.ZERO; List<OrderDetail> lines=new ArrayList<>();
+  for(ShoppingCart item:items) {
+   if(item.getNumber()==null || item.getNumber()<1 || item.getNumber()>99) throw new CustomException("购物车数量无效");
+   ShoppingCart quote=pricing.quote(item);
+   if(order.getMerchantId()!=null && !order.getMerchantId().equals(quote.getMerchantId())) throw new CustomException("一个订单不能跨商家");
+   order.setMerchantId(quote.getMerchantId());order.setCanteenId(quote.getCanteenId());
+   OrderDetail line=new OrderDetail();line.setId(IdWorker.getId());line.setOrderId(order.getId());line.setDishId(quote.getDishId());line.setSetmealId(quote.getSetmealId());
+   line.setName(quote.getName());line.setImage(quote.getImage());line.setDishFlavor(quote.getDishFlavor());line.setNumber(item.getNumber());line.setAmount(quote.getAmount());lines.add(line);
+   total=total.add(quote.getAmount().multiply(BigDecimal.valueOf(item.getNumber())));
+  }
+  Merchant merchant=merchants.getById(order.getMerchantId());order.setMerchantName(merchant.getName());
+  Canteen canteen=canteens.getById(order.getCanteenId());if(canteen!=null) order.setCanteenName(canteen.getName());
+  BigDecimal discount=BigDecimal.ZERO;
+  if(input.getUserCouponId()!=null) {
+   List<Map<String,Object>> coupons=jdbc.queryForList("SELECT uc.user_id,uc.status,CASE WHEN uc.expire_time>NOW() THEN 1 ELSE 0 END AS not_expired,c.amount,c.min_amount,c.status AS coupon_status,c.merchant_id AS coupon_merchant FROM user_coupon uc JOIN coupon c ON c.id=uc.coupon_id WHERE uc.id=? FOR UPDATE",input.getUserCouponId());
+   if(coupons.size()!=1) throw new CustomException("优惠券不存在");
+   Map<String,Object> c=coupons.get(0);
+   if(!uid.toString().equals(String.valueOf(c.get("user_id"))) || !"0".equals(String.valueOf(c.get("status"))) || !"1".equals(String.valueOf(c.get("not_expired")))) throw new CustomException("优惠券不属于当前用户、已使用或已过期");
+   if(!"1".equals(String.valueOf(c.get("coupon_status"))) || (c.get("coupon_merchant")!=null && !order.getMerchantId().toString().equals(c.get("coupon_merchant").toString()))) throw new CustomException("优惠券未启用或不适用此商家");
+   if(total.compareTo((BigDecimal)c.get("min_amount"))<0) throw new CustomException("未达到优惠券门槛");
+   discount=(BigDecimal)c.get("amount");if(discount==null || discount.signum()<0 || discount.stripTrailingZeros().scale()>0) throw new CustomException("优惠券金额配置错误");
+   order.setUserCouponId(input.getUserCouponId());
+  }
+  order.setCouponAmount(discount);order.setAmount(total.add(order.getDeliveryFee()).subtract(discount).max(BigDecimal.ZERO));
+  if(order.getAmount().compareTo(new BigDecimal("99999999"))>0) throw new CustomException("订单金额超出限制");
+  if(!save(order) || !details.saveBatch(lines)) throw new CustomException("订单保存失败");
+  if(order.getUserCouponId()!=null && jdbc.update("UPDATE user_coupon SET status=1,used_time=NOW(),order_id=? WHERE id=? AND status=0 AND user_id=?",order.getId(),order.getUserCouponId(),uid)!=1) throw new CustomException("优惠券状态已变化");
+  carts.remove(filter);
+ }
+ /** 旧接口保留，但拒绝不受保护的通用状态修改；使用 WalletService.transition。 */
+ public boolean updateOrderStatus(Long id,Integer status) { throw new CustomException("请使用受保护的订单状态服务"); }
 }

@@ -1,0 +1,158 @@
+package com.java_project.reggie.service;
+import com.java_project.reggie.common.*;
+import com.java_project.reggie.entity.*;
+import com.java_project.reggie.mapper.OrderMapper;
+import com.java_project.reggie.mapper.UserMapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.*;
+/** 订单锁在前、账户锁在后；金额与流水在同一数据库事务提交。 */
+@Service
+public class WalletService {
+ private final JdbcTemplate jdbc;
+ private final OrderMapper orders;
+ private final UserMapper users;
+ private final AuthHelper auth;
+ private final MerchantSettingsService settings;
+ public WalletService(JdbcTemplate jdbc,OrderMapper orders,UserMapper users,AuthHelper auth,MerchantSettingsService settings) {
+  this.jdbc=jdbc; this.orders=orders; this.users=users; this.auth=auth; this.settings=settings;
+ }
+ /** 第一步锁订单验归属；第二步锁账户扣款；第三步更新订单和唯一流水。 */
+ @Transactional
+ public Map<String,Object> pay(Long id) {
+  requireStudent();
+  Orders o=lockOrder(id);
+  if(!Objects.equals(o.getUserId(),BaseContext.getThreadLocal())) throw new CustomException("无权支付此订单");
+  if(o.getStatus()>=2 && o.getStatus()<=5) {
+   if(ledgerCount(id,2)!=1 || Integer.valueOf(2).equals(o.getRefundStatus())) throw new CustomException("订单付款记录异常或已退款");
+   return result(o.getId(),o.getStatus(),users.selectById(o.getUserId()).getBalance());
+  }
+  if(o.getStatus()!=1) throw new CustomException("订单已取消或状态不允许支付");
+  BigDecimal amount=yuan(o.getAmount());
+  User u=lockUser(o.getUserId());
+  if(u.getBalance().compareTo(amount)<0) throw new CustomException("余额不足");
+  BigDecimal after=u.getBalance().subtract(amount);
+  writeBalance(u.getId(),after);
+  int status=2;
+  MerchantSettings cfg=o.getMerchantId()==null?null:settings.getByMerchantId(o.getMerchantId());
+  if(cfg!=null && Integer.valueOf(1).equals(cfg.getAutoAcceptOrder())) status=3;
+  must(jdbc.update("UPDATE orders SET status=?,pay_method=3,checkout_time=NOW(),accepted_time=CASE WHEN ?=3 THEN NOW() ELSE NULL END WHERE id=? AND status=1",status,status,id));
+  ledger(u,after,amount.negate(),2,id,"钱包支付",null);
+  // 第四步：提交成功后通知商家，回滚或重复付款不发送新单。
+  final Map<String,Object> notification=new HashMap<>();
+  notification.put("id",id.toString()); notification.put("number",o.getNumber()); notification.put("amount",o.getAmount()); notification.put("status",status);
+  if(org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+   org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+    @Override public void afterCommit() { com.java_project.reggie.websocket.OrderWebSocketHandler.sendNewOrderNotification(o.getMerchantId(),notification); }
+   });
+  }
+  return result(id,status,after);
+ }
+ /** 用户可取消待支付/待接单订单；已支付订单必须原子退款，不能仅改状态。 */
+ @Transactional
+ public void cancel(Long id) {
+  requireStudent(); Orders o=lockOrder(id);
+  if(!Objects.equals(o.getUserId(),BaseContext.getThreadLocal())) throw new CustomException("无权取消此订单");
+  if(o.getStatus()==6) return;
+  if(o.getStatus()!=1 && o.getStatus()!=2) throw new CustomException("制作中及后续订单不可自行取消");
+  if(o.getStatus()==2) refundLocked(o,"学生取消订单");
+  releaseCoupon(o);
+  must(jdbc.update("UPDATE orders SET status=6 WHERE id=?",id));
+ }
+ /** 商家/管理员退款；只有该商家的订单可以被操作，唯一退款流水保证幂等。 */
+ @Transactional
+ public Map<String,Object> refund(Long id,String reason) {
+  Orders o=lockOrder(id); requireOperator(o);
+  if(reason==null || reason.trim().isEmpty() || reason.length()>150) throw new CustomException("退款原因必须为1至150字");
+  if(o.getStatus()==1) throw new CustomException("未支付订单不可退款");
+  BigDecimal balance=refundLocked(o,reason);
+  releaseCoupon(o);
+  must(jdbc.update("UPDATE orders SET status=6 WHERE id=?",id));
+  return result(id,6,balance);
+ }
+ /** 退款申请只记录申请状态，资金在退款审核接口中原子回补。 */
+ @Transactional
+ public void requestRefund(Long id,String reason) {
+  requireStudent(); Orders o=lockOrder(id);
+  if(!Objects.equals(o.getUserId(),BaseContext.getThreadLocal())) throw new CustomException("无权操作此订单");
+  if(o.getStatus()<2 || o.getStatus()>5 || ledgerCount(id,2)!=1) throw new CustomException("订单不可申请退款");
+  if(Integer.valueOf(2).equals(o.getRefundStatus())) throw new CustomException("订单已退款");
+  if(reason==null || reason.trim().isEmpty() || reason.length()>150) throw new CustomException("请填写退款原因");
+  if(Integer.valueOf(1).equals(o.getRefundStatus())) return;
+  must(jdbc.update("UPDATE orders SET refund_status=1,refund_reason=? WHERE id=?",reason,id));
+ }
+ /** 管理员用请求编号调整余额；重试同一编号不会重复覆盖后续消费。 */
+ @Transactional
+ public Map<String,Object> adjust(Long userId,BigDecimal target,String requestId,String reason) {
+  if(!auth.isAdmin()) throw new CustomException("仅管理员可以调整余额");
+  if(target==null || target.signum()<0 || target.compareTo(new BigDecimal("99999999.99"))>0 || target.scale()>2) throw new CustomException("余额金额无效");
+  if(requestId==null || !requestId.matches("[A-Za-z0-9_-]{8,64}") || reason==null || reason.trim().isEmpty() || reason.length()>150) throw new CustomException("需要8至64位请求编号和调整原因");
+  String key="adjust:"+BaseContext.getThreadLocal()+":"+requestId;
+  User u=lockUser(userId);
+  List<Map<String,Object>> previous=jdbc.queryForList("SELECT user_id,balance_after,description FROM balance_record WHERE request_key=?",key);
+  if(!previous.isEmpty()) {
+   Map<String,Object> row=previous.get(0);
+   if(!userId.toString().equals(row.get("user_id").toString()) || target.compareTo((BigDecimal)row.get("balance_after"))!=0 || !reason.equals(row.get("description"))) throw new CustomException("请求编号已用于不同的调整");
+   return result(null,null,(BigDecimal)row.get("balance_after"));
+  }
+  BigDecimal after=target.setScale(2);
+  writeBalance(userId,after); ledger(u,after,after.subtract(u.getBalance()),4,null,reason,key);
+  return result(null,null,after);
+ }
+ /** 状态变更和取消退款共用订单锁，防止付款/接单/退款互相覆盖。 */
+ @Transactional
+ public boolean transition(Long id,Integer target) {
+  Orders o=lockOrder(id); requireOperator(o);
+  if(target==null) throw new CustomException("缺少目标状态");
+  int current=o.getStatus();
+  if(current==target) return true;
+  if(!((current==2 && (target==3 || target==6)) || (current==3 && (target==4 || target==6)) || (current==4 && target==5))) throw new CustomException("订单状态流转非法");
+  if(target==6) { refundLocked(o,"商家拒单或取消"); releaseCoupon(o); }
+  must(jdbc.update("UPDATE orders SET status=?,accepted_time=CASE WHEN ?=3 THEN NOW() ELSE accepted_time END,completed_time=CASE WHEN ?=4 THEN NOW() ELSE completed_time END,picked_up_time=CASE WHEN ?=5 THEN NOW() ELSE picked_up_time END WHERE id=? AND status=?",target,target,target,target,id,current));
+  if(target==5) must(jdbc.update("UPDATE user SET exp=COALESCE(exp,0)+10 WHERE id=?",o.getUserId()));
+  return true;
+ }
+ /** 已持有订单锁后调用，统一按照实扣金额退款，不能信任客户端退款金额。 */
+ private BigDecimal refundLocked(Orders o,String reason) {
+  User u=lockUser(o.getUserId());
+  if(ledgerCount(o.getId(),3)==1) return u.getBalance();
+  List<BigDecimal> payments=jdbc.query("SELECT amount FROM balance_record WHERE order_id=? AND type=2",(rs,n)->rs.getBigDecimal(1),o.getId());
+  if(payments.size()!=1) throw new CustomException("缺少唯一实扣流水，不能自动退款");
+  BigDecimal amount=payments.get(0).negate();
+  if(amount.signum()<0) throw new CustomException("支付流水异常");
+  BigDecimal after=u.getBalance().add(amount);
+  writeBalance(u.getId(),after); ledger(u,after,amount,3,o.getId(),reason,null);
+  must(jdbc.update("UPDATE orders SET refund_status=2,refund_reason=?,refund_amount=?,refund_time=NOW() WHERE id=?",reason,amount.multiply(new BigDecimal("100")),o.getId()));
+  return after;
+ }
+ private void releaseCoupon(Orders o) {
+  if(o.getUserCouponId()!=null) jdbc.update("UPDATE user_coupon SET status=0,used_time=NULL,order_id=NULL WHERE id=? AND order_id=? AND user_id=? AND status=1",o.getUserCouponId(),o.getId(),o.getUserId());
+ }
+ private void requireStudent() { if(!BaseContext.isStudent()) throw new CustomException("仅学生可以操作个人钱包"); }
+ private void requireOperator(Orders o) { if(!auth.canAccessMerchant(o.getMerchantId())) throw new CustomException("无权操作此订单"); }
+ private Orders lockOrder(Long id) {
+  if(id==null) throw new CustomException("缺少订单ID");
+  Orders o=orders.selectForUpdate(id); if(o==null) throw new CustomException("订单不存在"); return o;
+ }
+ private User lockUser(Long id) {
+  if(id==null) throw new CustomException("缺少用户ID");
+  User u=users.selectForUpdate(id); if(u==null || u.getBalance()==null) throw new CustomException("账户不存在或余额异常"); return u;
+ }
+ private int ledgerCount(Long id,int type) { return jdbc.queryForObject("SELECT COUNT(*) FROM balance_record WHERE order_id=? AND type=?",Integer.class,id,type); }
+ private BigDecimal yuan(BigDecimal cents) {
+  if(cents==null || cents.signum()<0 || cents.stripTrailingZeros().scale()>0) throw new CustomException("订单金额必须为非负整数分");
+  return cents.divide(new BigDecimal("100"),2,RoundingMode.UNNECESSARY);
+ }
+ private void writeBalance(Long id,BigDecimal value) { must(jdbc.update("UPDATE user SET balance=? WHERE id=?",value,id)); }
+ private void must(int rows) { if(rows!=1) throw new CustomException("数据已变化，请重试"); }
+ private void ledger(User before,BigDecimal after,BigDecimal delta,int type,Long orderId,String reason,String key) {
+  must(jdbc.update("INSERT INTO balance_record (id,user_id,amount,type,balance_before,balance_after,description,order_id,operator_id,operator_type,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)",IdWorker.getId(),before.getId(),delta,type,before.getBalance(),after,reason,orderId,BaseContext.getThreadLocal(),BaseContext.getType(),key));
+ }
+ private Map<String,Object> result(Long id,Integer status,BigDecimal balance) {
+  Map<String,Object> r=new HashMap<>(); r.put("orderId",id); r.put("status",status); r.put("balance",balance); r.put("success",true); return r;
+ }
+}

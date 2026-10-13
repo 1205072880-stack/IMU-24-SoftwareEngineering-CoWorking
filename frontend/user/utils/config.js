@@ -45,26 +45,11 @@ const ORDER_STATUS = {
   6: '已取消'
 }
 
-// 外送订单状态映射
-const ORDER_STATUS_DELIVERY = {
-  1: '待付款',
-  2: '待接单',
-  3: '制作中',
-  4: '派送中',  // 外送订单
-  5: '已完成',
-  6: '已取消'
-}
-
 /**
- * 根据订单类型获取状态文本
+ * 获取到店自取订单的状态文本
  * @param {number} status - 订单状态
- * @param {number} deliveryType - 配送方式 1:自取 2:外送
  */
-function getOrderStatusText(status, deliveryType) {
-  // 区分自取和外送
-  if (deliveryType === 2) {
-    return ORDER_STATUS_DELIVERY[status] || '未知状态'
-  }
+function getOrderStatusText(status) {
   return ORDER_STATUS[status] || '未知状态'
 }
 
@@ -90,7 +75,6 @@ module.exports = {
   UPLOAD_URL,
   DOWNLOAD_URL_PREFIX,
   ORDER_STATUS,
-  ORDER_STATUS_DELIVERY,
   ORDER_STATUS_COLOR,
   CATEGORY_TYPE,
   getOrderStatusText

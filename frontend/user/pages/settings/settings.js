@@ -31,7 +31,7 @@ Page({
       const { DEFAULT_IMAGES } = require('../../utils/config')
       
       const userInfo = await request({
-        url: '/user/info',
+        url: '/userAuth/current',
         method: 'GET'
       })
       

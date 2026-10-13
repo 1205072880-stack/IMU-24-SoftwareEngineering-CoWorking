@@ -91,8 +91,7 @@ Page({
             ? order.orderDetails[0] 
             : null
           
-          const deliveryType = order.deliveryType || 1
-          const statusText = getOrderStatusText(order.status, deliveryType)
+          const statusText = getOrderStatusText(order.status)
           
           // 格式化菜品名称显示
           let dishNameText = '订单商品'
@@ -110,7 +109,6 @@ Page({
             merchantId: order.merchantId || null,
             shopName: order.merchantName || order.canteenName || '商家',
             status: order.status,
-            deliveryType: deliveryType,
             statusText: statusText,
             firstDishName: dishNameText,
             count: order.sumNum || 1,
@@ -168,7 +166,7 @@ Page({
     switch(index) {
       case 0: statusFilter = 0; break       // 全部（0表示不筛选）
       case 1: statusFilter = 1; break       // 待付款
-      case 2: statusFilter = 'in_progress'; break // 进行中（待接单/制作中/配送中）
+      case 2: statusFilter = 'in_progress'; break // 进行中（待接单/制作中/待取餐）
       case 4: statusFilter = 5; break       // 已完成
     }
     
@@ -214,8 +212,7 @@ Page({
             ? order.orderDetails[0] 
             : null
           
-          const deliveryType = order.deliveryType || 1
-          const statusText = getOrderStatusText(order.status, deliveryType)
+          const statusText = getOrderStatusText(order.status)
           
           // 格式化菜品名称显示
           let dishNameText = '订单商品'
@@ -233,7 +230,6 @@ Page({
             merchantId: order.merchantId || null,
             shopName: order.merchantName || order.canteenName || '商家',
             status: order.status,
-            deliveryType: deliveryType,
             statusText: statusText,
             firstDishName: dishNameText,
             count: order.sumNum || 1,
@@ -260,82 +256,8 @@ Page({
       hideLoading()
       console.error('加载订单失败:', error)
       this.setData({ isLoading: false })
-      // 仅在第一页失败时加载模拟数据
-      if (this.data.page === 1) {
-        this.loadMockOrders()
-      }
+      showError((error && error.msg) || '订单加载失败，请稍后重试')
     }
-  },
-
-  /**
-   * 加载模拟订单（降级方案）
-   */
-  loadMockOrders() {
-    const mockOrders = [
-      {
-        id: '1234567890',
-        shopName: '第一食堂',
-        status: 5,
-        statusText: '已完成',
-        firstDishName: '宫保鸡丁',
-        count: 2,
-        amount: '28.00',
-        orderTime: formatTime(new Date(Date.now() - 3600000)),
-        image: DEFAULT_IMAGES.order
-      },
-      {
-        id: '1234567891',
-        shopName: '第二食堂',
-        status: 3,
-        statusText: '制作中',
-        firstDishName: '牛肉面',
-        count: 1,
-        amount: '15.00',
-        orderTime: formatTime(new Date()),
-        image: DEFAULT_IMAGES.order
-      },
-      {
-        id: '1234567892',
-        shopName: '教工食堂',
-        status: 4,
-        statusText: '配送中',
-        firstDishName: '红烧肉套餐',
-        count: 3,
-        amount: '45.00',
-        orderTime: formatTime(new Date(Date.now() - 1800000)),
-        image: DEFAULT_IMAGES.order
-      }
-    ]
-    
-    // 过滤
-    let filteredOrders = mockOrders
-    if (this.data.statusFilter) {
-      if (this.data.statusFilter === 'in_progress') {
-        filteredOrders = mockOrders.filter(o => [2, 3, 4].includes(o.status))
-      } else {
-        filteredOrders = mockOrders.filter(o => o.status === this.data.statusFilter)
-      }
-    }
-    
-    this.setData({ orders: filteredOrders })
-    showError('网络异常，使用模拟数据')
-  },
-
-  /**
-   * 再来一单
-   */
-  reorder(e) {
-    const orderId = e.currentTarget.dataset.id
-    wx.showModal({
-      title: '提示',
-      content: '确定要再来一单吗？',
-      success: (res) => {
-        if (res.confirm) {
-          // 这里应该调用后端接口获取订单详情，然后跳转到菜单页或直接下单
-          showError('再来一单功能开发中...')
-        }
-      }
-    })
   },
 
   /**
@@ -357,6 +279,10 @@ Page({
     wx.navigateTo({ 
       url: `/pages/order/detail?id=${orderId}` 
     })
+  },
+
+  goToIndex() {
+    wx.switchTab({ url: '/pages/index/index' })
   },
 
   contactShop(e) {

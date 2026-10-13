@@ -252,7 +252,7 @@ Page({
     }
     
     try {
-      const user = await request({ url: '/user/info', method: 'GET', silent: true })
+      const user = await request({ url: '/userAuth/current', method: 'GET', silent: true })
       const userId = (user && (user.id || user.userId)) || null
       if (userId) {
         wx.setStorageSync('userInfo', user)

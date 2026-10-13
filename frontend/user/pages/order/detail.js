@@ -48,22 +48,20 @@ Page({
           ...result,
           orderTime: formatTime(result.orderTime),
           amount: formatPrice(result.amount),
-          deliveryFee: formatPrice(result.deliveryFee || 0),
+          couponAmount: formatPrice(result.couponAmount || 0),
           generatedPickupCode: this.buildPickupCode(result)
         }
         
-        // 计算菜品金额
-        const dishAmount = result.deliveryFee 
-          ? (parseFloat(result.amount) - parseFloat(result.deliveryFee)).toFixed(2)
-          : result.amount
+        // 商品原价等于服务端实收金额加上优惠金额
+        const dishAmount = Number(result.amount || 0) + Number(result.couponAmount || 0)
         
         // 设置状态文本和描述
-        const statusInfo = this.getStatusInfo(result.status, result.deliveryType)
+        const statusInfo = this.getStatusInfo(result.status)
         
         this.setData({
           orderInfo,
           dishAmount: formatPrice(dishAmount),
-          statusText: getOrderStatusText(result.status, result.deliveryType),
+          statusText: getOrderStatusText(result.status),
           statusDesc: statusInfo.desc
         })
         
@@ -99,9 +97,8 @@ Page({
   /**
    * 获取状态信息
    */
-  getStatusInfo(status, deliveryType) {
-    // 自取订单状态描述
-    const pickupStatusMap = {
+  getStatusInfo(status) {
+    const statusMap = {
       1: { desc: '订单已提交，请尽快完成支付' },
       2: { desc: '等待商家接单' },
       3: { desc: '商家正在准备您的订单' },
@@ -109,18 +106,6 @@ Page({
       5: { desc: '感谢您的光临，期待再次为您服务' },
       6: { desc: '订单已取消' }
     }
-    
-    // 外送订单状态描述
-    const deliveryStatusMap = {
-      1: { desc: '订单已提交，请尽快完成支付' },
-      2: { desc: '等待商家接单' },
-      3: { desc: '商家正在准备您的订单' },
-      4: { desc: '您的订单正在配送中，请注意查收' },
-      5: { desc: '感谢您的光临，期待再次为您服务' },
-      6: { desc: '订单已取消' }
-    }
-    
-    const statusMap = deliveryType === 2 ? deliveryStatusMap : pickupStatusMap
     return statusMap[status] || { desc: '' }
   },
 
@@ -140,6 +125,15 @@ Page({
     wx.navigateTo({
       url: `/pages/review/add?orderId=${this.data.orderId}&merchantId=${this.data.orderInfo.merchantId}`
     })
+  },
+
+  copyOrderNumber() {
+    const number = this.data.orderInfo && this.data.orderInfo.number
+    if (!number) {
+      showError('订单号不存在')
+      return
+    }
+    wx.setClipboardData({ data: String(number) })
   },
 
   /**

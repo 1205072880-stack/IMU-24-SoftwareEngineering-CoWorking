@@ -1,13 +1,11 @@
-const app = getApp()
+const { API_BASE_URL } = require('./config')
 
 const request = (options) => {
   return new Promise((resolve, reject) => {
     const token = wx.getStorageSync('token')
-    const baseUrl = 'http://localhost:8080' // 本地后端地址
-    
     let url = options.url
     if (!url.startsWith('http')) {
-      url = `${baseUrl}${url}`
+      url = `${API_BASE_URL}${url}`
     }
 
     wx.request({
@@ -20,7 +18,7 @@ const request = (options) => {
         'Cookie': wx.getStorageSync('cookie') || ''
       },
       success(res) {
-        if (res.statusCode === 200) {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
           // Save cookie if present
           if (res.cookies && res.cookies.length > 0) {
              // Simple cookie handling
@@ -32,6 +30,9 @@ const request = (options) => {
           if (code === 1) {
             resolve(data)
           } else if (msg === 'NOTLOGIN') {
+            wx.removeStorageSync('token')
+            wx.removeStorageSync('userInfo')
+            wx.removeStorageSync('phone')
             console.log('未登录访问:', options.url)
             // 未登录优先跳转登录，除非设置了静默
             if (!options.silent) {
@@ -64,6 +65,11 @@ const request = (options) => {
             reject(res.data)
           }
         } else {
+          if (res.statusCode === 401 || res.statusCode === 403) {
+            wx.removeStorageSync('token')
+            wx.removeStorageSync('userInfo')
+            wx.removeStorageSync('phone')
+          }
           wx.showToast({
             title: '网络错误 ' + res.statusCode,
             icon: 'none'

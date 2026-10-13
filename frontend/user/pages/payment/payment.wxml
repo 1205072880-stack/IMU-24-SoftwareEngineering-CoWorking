@@ -6,7 +6,7 @@
     <view class="amount-value">¥{{orderAmount}}</view>
   </view>
 
-  <!-- 支付方式 -->
+  <!-- 当前系统只支持校园钱包 -->
   <view class="pay-method-section">
     <view class="section-title">选择支付方式</view>
     
@@ -14,8 +14,6 @@
       wx:for="{{payMethods}}" 
       wx:key="id"
       class="pay-method-item {{payMethod === item.id ? 'active' : ''}}"
-      bindtap="selectPayMethod"
-      data-method="{{item.id}}"
     >
       <view class="pay-left">
         <image class="pay-icon" src="{{item.icon}}" mode="aspectFit"></image>
@@ -35,7 +33,7 @@
     <view class="tips-title">支付说明</view>
     <view class="tips-text">1. 支付成功后商家将开始制作您的订单</view>
     <view class="tips-text">2. 如需退款请在订单详情页申请</view>
-    <view class="tips-text">3. 本次支付为模拟支付，实际不会扣费</view>
+    <view class="tips-text">3. 支付会实时扣减校园钱包余额，并生成交易流水</view>
   </view>
 
   <!-- 底部支付按钮 -->

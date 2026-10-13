@@ -114,7 +114,7 @@
   <!-- Action Menu -->
   <view class="action-list">
     <!-- Wallet Card -->
-    <view class="action-card" bindtap="goRecharge">
+    <view class="action-card">
       <view class="action-left">
         <view class="icon-circle icon-wallet">
           <text class="emoji-icon">💰</text>
@@ -123,20 +123,6 @@
       </view>
       <view class="action-right">
         <text class="balance-text">¥{{stats.balance || '0.00'}}</text>
-        <text class="arrow">›</text>
-      </view>
-    </view>
-
-    <!-- Address Card -->
-    <view class="action-card" bindtap="goToAddress">
-      <view class="action-left">
-        <view class="icon-circle icon-address">
-          <text class="emoji-icon">📍</text>
-        </view>
-        <text class="action-title">收货地址</text>
-      </view>
-      <view class="action-right">
-        <text class="arrow">›</text>
       </view>
     </view>
 

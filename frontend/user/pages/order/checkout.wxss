@@ -249,6 +249,12 @@ page {
   font-weight: 700;
 }
 
+.server-price-tip {
+  color: var(--text-grey);
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
 .fee-item.total {
   font-size: 30rpx;
   font-weight: 800;

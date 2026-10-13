@@ -34,6 +34,24 @@
   margin-bottom: 40rpx;
 }
 
+.form {
+  width: 100%;
+  margin-bottom: 24rpx;
+}
+
+.form-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 88rpx;
+  padding: 0 28rpx;
+  margin-bottom: 20rpx;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 12rpx;
+  background: #f9fafb;
+  font-size: 28rpx;
+  color: #333;
+}
+
 /* 重试提示 */
 .retry-tip {
   width: 100%;
@@ -63,6 +81,12 @@
 
 .login-btn:active {
   opacity: 0.9;
+}
+
+.mode-switch {
+  padding: 12rpx 0;
+  color: #0284c7;
+  font-size: 26rpx;
 }
 
 /* 快捷登录区域 */

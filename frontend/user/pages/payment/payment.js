@@ -7,11 +7,9 @@ Page({
   data: {
     orderId: null,
     orderAmount: '0.00',
-    payMethod: 3, // 默认余额支付：1-微信 2-支付宝 3-余额
+    payMethod: 3, // 当前系统仅支持校园钱包
     payMethods: [
-      { id: 3, name: '余额支付', icon: '/assets/icons/icons8-钱包-100.png', desc: '当前余额：¥0.00' },
-      { id: 1, name: '微信支付', icon: '/assets/icons/icons8-微信-100.png', desc: '' },
-      { id: 2, name: '支付宝', icon: '/assets/icons/icons8-支付宝-96.png', desc: '' }
+      { id: 3, name: '校园钱包', icon: '/assets/icons/icons8-钱包-100.png', desc: '当前余额：¥0.00' }
     ]
   },
 
@@ -75,14 +73,6 @@ Page({
     })
 
     this.setData({ payMethods })
-  },
-
-  /**
-   * 选择支付方式
-   */
-  selectPayMethod(e) {
-    const { method } = e.currentTarget.dataset
-    this.setData({ payMethod: method })
   },
 
   /**

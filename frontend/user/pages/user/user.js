@@ -78,7 +78,7 @@ Page({
     try {
       // 获取用户基本信息
       const userInfo = await request({
-        url: '/user/info',
+        url: '/userAuth/current',
         method: 'GET',
         silent: true  // 静默模式，由本方法自行处理错误
       })
@@ -197,11 +197,17 @@ Page({
     wx.showModal({
       title: '提示',
       content: '确定要退出登录吗？',
-      success: (res) => {
+      success: async (res) => {
         if (res.confirm) {
+          try {
+            await request({ url: '/userAuth/logout', method: 'POST', silent: true })
+          } catch (error) {
+            console.warn('服务端退出失败，本地登录状态仍会清除', error)
+          }
           wx.removeStorageSync('userInfo')
           wx.removeStorageSync('token')
           wx.removeStorageSync('phone')
+          getApp().globalData.userInfo = null
           this.setData({
             isLoggedIn: false,
             userInfo: {},
@@ -321,19 +327,6 @@ Page({
   },
 
   /**
-   * 我的地址
-   */
-  goToAddress() {
-    if (!this.data.isLoggedIn) {
-      this.login()
-      return
-    }
-    wx.navigateTo({
-      url: '/pages/address/list'
-    })
-  },
-
-  /**
    * 意见反馈
    */
   goToFeedback() {
@@ -367,19 +360,6 @@ Page({
     }
     wx.navigateTo({
       url: '/pages/settings/settings'
-    })
-  },
-
-  /**
-   * 去充值
-   */
-  goRecharge() {
-    if (!this.data.isLoggedIn) {
-      this.login()
-      return
-    }
-    wx.navigateTo({
-      url: '/pages/recharge/recharge'
     })
   }
 })

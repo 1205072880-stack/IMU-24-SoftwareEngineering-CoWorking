@@ -1,39 +1,44 @@
 <view class="container">
   <view class="login-box">
-    <image class="logo" src="/assets/icons/logo.png" mode="aspectFit"></image>
+    <image class="logo" src="/assets/icons/user.png" mode="aspectFit"></image>
     <view class="title">欢迎使用智慧食堂</view>
-    <view class="subtitle">请授权手机号以快捷登录</view>
-    
-    <!-- 授权失败提示 -->
-    <view class="retry-tip" wx:if="{{showRetry}}">
-      <text class="retry-text">授权失败，请重新尝试或使用测试登录</text>
+    <view class="subtitle">{{mode === 'login' ? '使用学生账号登录' : '注册新的学生账号'}}</view>
+
+    <view class="form">
+      <input
+        class="form-input"
+        type="number"
+        maxlength="11"
+        placeholder="请输入手机号"
+        value="{{phone}}"
+        bindinput="onPhoneInput"
+      />
+      <input
+        class="form-input"
+        password
+        maxlength="128"
+        placeholder="请输入密码（至少8位）"
+        value="{{password}}"
+        bindinput="onPasswordInput"
+      />
+      <input
+        wx:if="{{mode === 'register'}}"
+        class="form-input"
+        password
+        maxlength="128"
+        placeholder="请再次输入密码"
+        value="{{confirmPassword}}"
+        bindinput="onConfirmPasswordInput"
+      />
     </view>
-    
-    <!-- 微信授权登录按钮 -->
-    <button 
-      class="login-btn" 
-      open-type="getPhoneNumber" 
-      bindgetphonenumber="getPhoneNumber"
-    >
-      微信手机号一键登录
+
+    <button class="login-btn" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">
+      {{mode === 'login' ? '登录' : '注册并登录'}}
     </button>
-    
-    <!-- 开发测试登录按钮 -->
-    <view class="quick-login-section" wx:if="{{isDev}}">
-      <view class="divider">
-        <text>快捷测试登录</text>
-      </view>
-      <view class="quick-login-buttons">
-        <button class="quick-btn student-btn" bindtap="quickStudentLogin">
-          学生账号登录
-        </button>
-        <button class="quick-btn teacher-btn" bindtap="quickTeacherLogin">
-          教师账号登录
-        </button>
-      </view>
-      <view class="quick-login-tip">教师账号可访问教师专属食堂</view>
+    <view class="mode-switch" bindtap="switchMode">
+      {{mode === 'login' ? '没有账号？立即注册' : '已有账号？返回登录'}}
     </view>
-    
+
     <view class="footer">
       <text>登录即代表同意《用户协议》和《隐私政策》</text>
     </view>

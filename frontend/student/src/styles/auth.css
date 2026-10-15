@@ -4,11 +4,7 @@
   flex-direction: column;
 }
 .auth-mode::before {
-  background:
-    radial-gradient(ellipse at 80% 45%, #789be644, transparent 36%),
-    radial-gradient(ellipse at 65% 76%, #7761b52e, transparent 37%),
-    radial-gradient(ellipse at 14% 18%, #324e713b, transparent 48%),
-    linear-gradient(125deg, #161c27, #11151d 55%, #1a2333);
+  background: linear-gradient(125deg, #161c27, #11151d 55%, #152035);
 }
 .auth-mode::after {
   content: "";
@@ -160,22 +156,9 @@
   height: 14px;
   color: var(--ui-warm);
 }
+/* LiquidGlassPanel owns the material and pointer highlight. This file only places content. */
 .auth-mode .login-form {
-  position: relative;
   padding: 30px 32px 26px;
-  border-radius: 28px;
-  background: var(--ui-glass-solid);
-  border: 1px solid var(--ui-glass-edge);
-  box-shadow: var(--ui-glass-shadow);
-  overflow: hidden;
-}
-.auth-mode .login-form::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(130deg, #e3edff0d, transparent 35%, #a9bfff06);
-  pointer-events: none;
 }
 .auth-mode .auth-tabs {
   position: relative;
@@ -332,13 +315,11 @@
   min-height: 48px;
   margin-top: 5px;
   font-size: 13px;
-  background: linear-gradient(#a4c2ff, #8eacf0);
-  box-shadow:
-    0 6px 22px #0b183f4d,
-    inset 0 1px 0 #ffffff50;
+  background: var(--ui-primary-fill);
+  box-shadow: var(--ui-primary-shadow);
 }
 .auth-mode .auth-submit:hover:not(:disabled) {
-  background: linear-gradient(#b5cfff, #9bbafa);
+  background: var(--ui-primary-hover);
   box-shadow:
     0 8px 25px #24488742,
     inset 0 1px 0 #ffffff66;
@@ -384,16 +365,6 @@
   border-top-color: var(--ui-accent-ink);
   border-radius: 50%;
   animation: ui-spin 700ms linear infinite;
-}
-@supports (
-  (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))
-) {
-  .auth-mode .login-form {
-    background:
-      linear-gradient(135deg, #a7bfee13, transparent 60%), var(--ui-glass);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
-  }
 }
 @keyframes auth-switch {
   from {

@@ -21,6 +21,20 @@
   --ui-glass-solid: #283448;
   --ui-glass-edge: rgba(193, 213, 255, 0.24);
   --ui-glass-shadow: 0 24px 70px #050b1d66, inset 0 1px 0 #ffffff1f;
+  --liquid-fill-top: #7a99c51a;
+  --liquid-fill: #1d2a424f;
+  --liquid-fill-bottom: #18213566;
+  --liquid-fallback: #263145;
+  --liquid-border: #dce9ff38;
+  --liquid-highlight: #d7e8ff38;
+  --liquid-radius: 28px;
+  --liquid-shadow:
+    0 24px 70px #050b1d66, inset 0 1px 0 #ffffff2b, inset 0 -1px 0 #02071366;
+  --liquid-blue-period: 16s;
+  --liquid-violet-period: 19s;
+  --ui-primary-fill: linear-gradient(#a1bce9, #819dce);
+  --ui-primary-hover: linear-gradient(#b5cdf5, #96b2df);
+  --ui-primary-shadow: 0 6px 22px #0b183f4d, inset 0 1px 0 #ffffff50;
   --ui-font:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
   --ui-text-xs: 10px;

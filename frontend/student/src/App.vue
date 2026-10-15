@@ -4,6 +4,8 @@ import { api, session } from "./api";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import ResponsiveBasket from "./components/ResponsiveBasket.vue";
+import LiquidGlassPanel from "../../shared/components/LiquidGlassPanel.vue";
+import LiquidAmbientBackground from "../../shared/components/LiquidAmbientBackground.vue";
 import "../../shared/graphite-tokens.css";
 import "./styles/menu-pilot.css";
 import "./styles/auth.css";
@@ -389,6 +391,7 @@ onUnmounted(() => {
     }"
     @keydown.esc="closeNavigation"
   >
+    <LiquidAmbientBackground v-if="!user" />
     <a v-if="pilot" class="skip-link" href="#student-menu">跳至选餐内容</a>
     <header class="topbar glass-surface">
       <button
@@ -427,7 +430,7 @@ onUnmounted(() => {
         <p class="eyebrow">
           <span class="auth-status-dot" aria-hidden="true"></span>CAMPUS DINING
         </p>
-        <h1>这一餐，<br class="auth-desktop-break" />提前选好。</h1>
+        <h1>这餐，<br class="auth-desktop-break" />提前选好。</h1>
         <p class="auth-intro-copy">
           浏览食堂与窗口，用校园钱包付款。<br />出餐后，凭订单号到窗口自取。
         </p>
@@ -452,8 +455,9 @@ onUnmounted(() => {
           <AppIcon name="pin" />校园食堂 · 学生 Web 端
         </p>
       </section>
-      <form
-        class="panel login-form glass-surface"
+      <LiquidGlassPanel
+        as="form"
+        class="panel login-form"
         @submit.prevent="login"
         novalidate
         :aria-busy="busy"
@@ -611,7 +615,7 @@ onUnmounted(() => {
             新账号钱包余额为 0。课程演示余额由管理员配置。
           </p>
         </div>
-      </form>
+      </LiquidGlassPanel>
     </main>
     <template v-else>
       <button

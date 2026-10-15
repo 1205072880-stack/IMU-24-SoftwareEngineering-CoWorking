@@ -1,0 +1,214 @@
+/* Imported only by staff login views. Component material and motion stay shared. */
+.staff-auth {
+  /* Bind the existing staff theme aliases locally, including its important input borders. */
+  --border-color: var(--ui-border);
+  --text-secondary: var(--ui-muted);
+  --text-regular: var(--ui-muted);
+  --primary-color: var(--ui-accent);
+  --el-color-primary: var(--ui-accent);
+  --el-text-color-primary: var(--ui-text);
+  --el-text-color-regular: var(--ui-muted);
+  --el-text-color-placeholder: var(--ui-subtle);
+  --el-border-color: var(--ui-border);
+  --el-fill-color-blank: transparent;
+  --el-fill-color-light: #29364c;
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 56px;
+  background: linear-gradient(125deg, #161c27, #11151d 55%, #152035);
+  color: var(--ui-text);
+}
+.staff-auth .login-content {
+  width: min(1120px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 426px;
+  gap: 100px;
+  align-items: center;
+}
+.staff-auth .login-left {
+  padding: 0;
+}
+.staff-auth .brand-intro h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -1.5px;
+  margin: 0 0 17px;
+  color: var(--ui-text);
+}
+.staff-auth .subtitle {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--ui-muted);
+  margin: 0 0 42px;
+}
+.staff-auth .features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 23px;
+}
+.staff-auth .features li {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  color: var(--ui-muted);
+}
+.staff-auth .features .el-icon {
+  width: 37px;
+  height: 37px;
+  border: 1px solid var(--liquid-border);
+  border-radius: 12px;
+  color: var(--ui-accent);
+  background: #94b6ff0a;
+  font-size: 19px;
+}
+.staff-auth .login-form-box {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 38px 32px 30px;
+}
+.staff-auth .login-form-box h2 {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  color: var(--ui-text);
+}
+.staff-auth .form-subtitle {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0 0 32px;
+}
+.staff-auth .el-form-item {
+  margin-bottom: 25px;
+}
+.staff-auth .el-input__wrapper {
+  background: #101b2b70;
+  box-shadow: 0 0 0 1px #bbd0f333 inset;
+  padding: 3px 14px;
+  border-radius: 10px;
+  transition:
+    box-shadow var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease);
+}
+.staff-auth .el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px #bbd0f380 inset;
+}
+.staff-auth .el-input__wrapper.is-focus {
+  outline: 3px solid #94b6ff16;
+  background: #18243ad9;
+  box-shadow:
+    0 0 0 1px var(--ui-accent) inset,
+    0 0 0 4px #94b6ff16;
+}
+.staff-auth .el-input__inner {
+  color: var(--ui-text);
+  height: 42px;
+  font-size: 14px;
+}
+.staff-auth .el-input__inner:-webkit-autofill {
+  -webkit-text-fill-color: var(--ui-text);
+  box-shadow: 0 0 0 100px #202c40 inset;
+}
+.staff-auth .el-input__icon {
+  color: var(--ui-muted);
+}
+.staff-auth .el-form-item__error {
+  color: var(--ui-danger);
+  font-size: 12px;
+  padding-top: 6px;
+}
+.staff-auth .login-btn {
+  width: 100%;
+  height: 47px;
+  margin-top: 5px;
+  border-radius: 10px;
+  border: 1px solid #c9dcff80;
+  color: var(--ui-accent-ink);
+  background: var(--ui-primary-fill);
+  box-shadow: var(--ui-primary-shadow);
+  font-weight: 600;
+  transition:
+    transform var(--ui-fast) var(--ui-spring),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease);
+}
+.staff-auth .login-btn:hover {
+  background: var(--ui-primary-hover);
+  color: var(--ui-accent-ink);
+  transform: translateY(-1px);
+}
+.staff-auth .login-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+.staff-auth .login-btn.is-loading {
+  cursor: wait;
+}
+.staff-auth :is(button, input):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 4px;
+}
+@media (max-width: 1100px) {
+  .staff-auth {
+    padding: 36px;
+  }
+  .staff-auth .login-content {
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 48px;
+  }
+}
+@media (max-width: 860px) {
+  .staff-auth {
+    padding: 34px 20px;
+  }
+  .staff-auth .login-content {
+    max-width: 460px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+  .staff-auth .brand-intro h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+  .staff-auth .subtitle {
+    font-size: 10px;
+    margin-bottom: 20px;
+  }
+  .staff-auth .features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+  .staff-auth .features li {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .staff-auth .features .el-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+    border-radius: 9px;
+  }
+  .staff-auth .login-form-box {
+    padding: 28px 22px 20px;
+  }
+  .staff-auth .el-input__inner {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-auth * {
+    transition: none !important;
+  }
+  .staff-auth .login-btn:hover,
+  .staff-auth .login-btn:active {
+    transform: none;
+  }
+}

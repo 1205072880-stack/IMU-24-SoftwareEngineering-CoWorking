@@ -1,6 +1,6 @@
-# 石墨深色 UI 试点：学生选餐首页
+# 石墨深色 UI 试点：学生入口与选餐首页
 
-第一轮完成前端审查、设计系统初稿、学生选餐首页改造和实际运行验证。设计仅在登录后的选餐首页启用；登录、订单、钱包页面和商家/管理员页面保留当前视觉，后续推广需先确认试点效果。
+第一轮完成前端审查、设计系统初稿、学生选餐首页改造和实际运行验证。随后根据入口页反馈，登录和注册页也已统一为石墨深色设计：直接打开学生端即可看到新界面。订单、钱包页面和商家/管理员页面保留当前视觉，后续推广需先确认效果。
 
 ## 项目审查
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 学生 Web | Vue 3；Vite 8；原生 HTML 表单；Fetch；单个 App.vue 管理选餐/订单/钱包状态 | 保留现有状态与接口，新增小型视觉组件和独立首页样式 |
 | 商家/管理员 Web | Vue 3；Vite 4；Element Plus；Sass；Axios；Vue Router；已有 ECharts | 可继续复用，不迁移 UI 库，不修改这些页面的视觉 |
-| 学生入口 | 登录/注册、选餐、订单、钱包 | 本轮只处理选餐首页及其清空购物车确认交互 |
+| 学生入口 | 登录/注册、选餐、订单、钱包 | 已处理登录/注册、选餐首页和清空购物车确认交互 |
 | 管理员入口 | 工作台、用户钱包、订单查询、食堂管理 | 路由按后端返回的 role 控制；本轮不变 |
 | 商家入口 | 工作台、订单、菜品、分类、店铺设置 | 独立员工 Session；本轮不变 |
 | 历史 frontend/user | 微信小程序源码 | 不属于本轮 Web 升级范围 |
@@ -53,7 +53,7 @@ Token 文件：[graphite-tokens.css](../../frontend/shared/graphite-tokens.css)�
 - 添加跳到主内容的键盘链接、可见焦点、当前导航标识、加载状态及数量反馈。
 - 所有餐品、套餐、口味、金额、余额和购物车数量仍来自真实业务数据或其计算结果。
 
-本轮没有修改后端源码、数据库结构、学生请求模块或身份验证逻辑。视觉状态仅由 `.pilot-mode.graphite-theme` 控制，切换到订单/钱包后不会把试点样式扩散过去。
+本轮没有修改后端源码、数据库结构、学生请求模块或身份验证逻辑。视觉状态由 `.pilot-mode.graphite-theme` 控制，登录/注册再使用 `.auth-mode` 细分布局；切换到订单/钱包后不会把试点样式扩散过去。登录/注册保留相同的手机号与密码规则，增加中文行内校验、显示/隐藏密码和键盘切换，仍调用原认证接口。
 
 ## 运行验证
 
@@ -93,15 +93,20 @@ node scripts/capture-student-pilot.cjs after
 - [手机改造前完整页面](screenshots/before-mobile.png)
 - [手机改造后当前视口](screenshots/after-mobile.png) / [完整页面](screenshots/after-mobile-full.png)
 - [玻璃确认弹窗](screenshots/after-dialog.png)
+- [原登录页](screenshots/before-auth-desktop.png) / [新登录页](screenshots/after-auth-desktop.png)
+- [原注册页](screenshots/before-register-desktop.png) / [新注册页](screenshots/after-register-desktop.png)
+- [手机登录/注册入口](screenshots/after-auth-mobile.png)
 
 ## 本轮文件与回退
 
 - `frontend/shared/graphite-tokens.css`：可复用主题变量初稿。
 - `frontend/student/src/styles/menu-pilot.css`：仅首页启用的布局、材质、动效和响应式规则。
+- `frontend/student/src/styles/auth.css`：登录、注册入口的深色布局和响应式规则。
 - `frontend/student/src/components/AppIcon.vue`：原生 SVG 图标。
 - `frontend/student/src/components/GlassConfirm.vue`：清空购物车确认浮层。
 - `frontend/student/src/App.vue`：首页结构、导航状态、可访问性与视觉组件接入。
 - `scripts/capture-student-pilot.cjs`、`scripts/verify-student-pilot.cjs`：截图和真实浏览器验收。
+- `scripts/capture-student-auth.cjs`、`scripts/verify-student-auth.cjs`：登录/注册截图与中文校验、密码显示、真实认证、无障碍检查。
 - `docs/ui-pilot/`：本报告和截图。
 
 修改前的学生 Web 基线提交为 `4d740f6`。本轮 UI 改动单独提交，后续需要回退时可撤销该 UI 提交，不必重置历史或覆盖其他业务修复。未向 GitHub 推送。

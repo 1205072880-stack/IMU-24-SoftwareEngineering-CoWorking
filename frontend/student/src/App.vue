@@ -5,6 +5,7 @@ import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import "../../shared/graphite-tokens.css";
 import "./styles/menu-pilot.css";
+import "./styles/auth.css";
 
 const user = ref(null),
   tab = ref("menu"),
@@ -14,6 +15,40 @@ const user = ref(null),
 const registering = ref(false),
   phone = ref(""),
   password = ref("");
+const passwordVisible = ref(false),
+  formErrors = ref({ phone: "", password: "" });
+const phoneInput = ref(null),
+  passwordInput = ref(null),
+  loginTab = ref(null),
+  registerTab = ref(null);
+async function selectAuthMode(register, focusTab = false) {
+  if (busy.value) return;
+  registering.value = register;
+  formErrors.value = { phone: "", password: "" };
+  error.value = "";
+  passwordVisible.value = false;
+  if (focusTab) {
+    await nextTick();
+    (register ? registerTab.value : loginTab.value)?.focus();
+  }
+}
+async function validateAuth() {
+  phone.value = phone.value.trim();
+  formErrors.value = {
+    phone: /^1\d{10}$/.test(phone.value) ? "" : "请输入正确的 11 位手机号",
+    password:
+      password.value.length >= 8 && password.value.length <= 128
+        ? ""
+        : "请输入 8–128 位密码",
+  };
+  if (formErrors.value.phone || formErrors.value.password) {
+    error.value = "";
+    await nextTick();
+    (formErrors.value.phone ? phoneInput.value : passwordInput.value)?.focus();
+    return false;
+  }
+  return true;
+}
 const canteens = ref([]),
   merchants = ref([]),
   canteen = ref(""),
@@ -118,6 +153,7 @@ function expired() {
   remark.value = "";
 }
 async function login() {
+  if (busy.value || !(await validateAuth())) return;
   await run(async () => {
     const data = await api(
       "/userAuth/" + (registering.value ? "register" : "login"),
@@ -333,7 +369,11 @@ onUnmounted(() => {
 <template>
   <div
     class="app-shell"
-    :class="{ 'pilot-mode graphite-theme': pilot, 'navigation-open': navOpen }"
+    :class="{
+      'pilot-mode graphite-theme': pilot || !user,
+      'auth-mode': !user,
+      'navigation-open': navOpen,
+    }"
     @keydown.esc="closeNavigation"
   >
     <a v-if="pilot" class="skip-link" href="#student-menu">跳至选餐内容</a>
@@ -350,7 +390,8 @@ onUnmounted(() => {
         <AppIcon :name="navOpen ? 'close' : 'navigation'" />
       </button>
       <a class="brand" href="/"
-        ><span v-if="pilot" class="brand-mark"><AppIcon name="meal" /></span
+        ><span v-if="pilot || !user" class="brand-mark"
+          ><AppIcon name="meal" /></span
         >校园食堂 <span>学生订餐</span></a
       >
       <div v-if="user" class="account">
@@ -364,63 +405,194 @@ onUnmounted(() => {
       </div>
       <span v-else class="tag">Web · 到店自取</span>
     </header>
-    <div v-if="error" role="alert" class="notice error">
+    <div v-if="error && user" role="alert" class="notice error">
       {{ error }} <span>如刚才操作超时，请刷新订单确认结果。</span>
     </div>
     <div v-if="message" role="status" class="notice success">{{ message }}</div>
-    <main v-if="!user" class="login-layout">
+    <main v-if="!user" class="login-layout auth-layout">
       <section class="intro">
-        <p class="eyebrow">今天，想吃点什么？</p>
-        <h1>先选好餐，<br />再去食堂。</h1>
-        <p>
-          浏览食堂窗口，在线下单，用校园钱包付款。<br />出餐后凭订单号到窗口自取。
+        <p class="eyebrow">
+          <span class="auth-status-dot" aria-hidden="true"></span>CAMPUS DINING
         </p>
-        <div class="intro-steps">
-          <span>01 选餐</span><span>02 钱包支付</span><span>03 窗口自取</span>
-        </div>
+        <h1>这一餐，<br class="auth-desktop-break" />提前选好。</h1>
+        <p class="auth-intro-copy">
+          浏览食堂与窗口，用校园钱包付款。<br />出餐后，凭订单号到窗口自取。
+        </p>
+        <ol class="auth-steps" aria-label="订餐步骤">
+          <li>
+            <span class="step-heading"
+              ><AppIcon name="menu" /><small>01</small></span
+            ><strong>在线选餐</strong><span>浏览食堂与窗口</span>
+          </li>
+          <li>
+            <span class="step-heading"
+              ><AppIcon name="wallet" /><small>02</small></span
+            ><strong>钱包支付</strong><span>每笔收支有记录</span>
+          </li>
+          <li>
+            <span class="step-heading"
+              ><AppIcon name="bag" /><small>03</small></span
+            ><strong>窗口自取</strong><span>凭订单号来取餐</span>
+          </li>
+        </ol>
+        <p class="auth-footnote">
+          <AppIcon name="pin" />校园食堂 · 学生 Web 端
+        </p>
       </section>
-      <form class="panel login-form" @submit.prevent="login">
-        <h2>{{ registering ? "注册学生账号" : "登录学生账号" }}</h2>
-        <p class="muted">
-          {{
-            registering
-              ? "使用手机号和密码创建账号"
-              : "登录后继续选餐，查看订单与钱包"
-          }}
-        </p>
-        <label
-          >手机号<input
-            v-model="phone"
-            aria-label="手机号"
-            type="tel"
-            pattern="1[0-9]{10}"
-            maxlength="11"
-            autocomplete="username"
-            required
-            placeholder="请输入 11 位手机号" /></label
-        ><label
-          >密码<input
-            v-model="password"
-            aria-label="密码"
-            type="password"
-            minlength="8"
-            maxlength="128"
-            :autocomplete="registering ? 'new-password' : 'current-password'"
-            required
-            placeholder="至少 8 位字符" /></label
-        ><button class="primary wide" :disabled="busy">
-          {{ busy ? "处理中…" : registering ? "注册并登录" : "登录" }}</button
-        ><button
-          class="text-button wide"
-          type="button"
-          :disabled="busy"
-          @click="registering = !registering"
+      <form
+        class="panel login-form"
+        @submit.prevent="login"
+        novalidate
+        :aria-busy="busy"
+        aria-labelledby="auth-heading"
+      >
+        <div class="auth-tabs" role="tablist" aria-label="账号操作">
+          <button
+            ref="loginTab"
+            type="button"
+            role="tab"
+            id="auth-login-tab"
+            aria-controls="auth-panel"
+            :aria-selected="!registering"
+            :tabindex="registering ? -1 : 0"
+            :disabled="busy"
+            @click="selectAuthMode(false)"
+            @keydown.left.prevent="selectAuthMode(!registering, true)"
+            @keydown.right.prevent="selectAuthMode(!registering, true)"
+            @keydown.home.prevent="selectAuthMode(false, true)"
+            @keydown.end.prevent="selectAuthMode(true, true)"
+          >
+            账号登录
+          </button>
+          <button
+            ref="registerTab"
+            type="button"
+            role="tab"
+            id="auth-register-tab"
+            aria-controls="auth-panel"
+            :aria-selected="registering"
+            :tabindex="registering ? 0 : -1"
+            :disabled="busy"
+            @click="selectAuthMode(true)"
+            @keydown.left.prevent="selectAuthMode(!registering, true)"
+            @keydown.right.prevent="selectAuthMode(!registering, true)"
+            @keydown.home.prevent="selectAuthMode(false, true)"
+            @keydown.end.prevent="selectAuthMode(true, true)"
+          >
+            创建账号
+          </button>
+        </div>
+        <div
+          id="auth-panel"
+          role="tabpanel"
+          :aria-labelledby="
+            registering ? 'auth-register-tab' : 'auth-login-tab'
+          "
         >
-          {{ registering ? "已有账号，去登录" : "没有账号？注册" }}
-        </button>
-        <p class="muted small">
-          新账号钱包余额为 0。课程演示余额由管理员配置。
-        </p>
+          <span class="auth-form-symbol" aria-hidden="true"
+            ><AppIcon :name="registering ? 'menu' : 'wallet'"
+          /></span>
+          <h2 id="auth-heading">
+            {{ registering ? "注册学生账号" : "登录学生账号" }}
+          </h2>
+          <p class="muted">
+            {{
+              registering
+                ? "使用手机号和密码创建账号"
+                : "登录后继续选餐，查看订单与钱包"
+            }}
+          </p>
+          <div v-if="error" role="alert" class="auth-server-error">
+            {{ error }}
+          </div>
+          <div class="auth-field">
+            <label for="auth-phone">手机号</label
+            ><input
+              ref="phoneInput"
+              id="auth-phone"
+              v-model="phone"
+              aria-label="手机号"
+              type="tel"
+              pattern="1[0-9]{10}"
+              maxlength="11"
+              autocomplete="username"
+              inputmode="tel"
+              :disabled="busy"
+              :aria-invalid="!!formErrors.phone"
+              :aria-describedby="
+                formErrors.phone ? 'auth-phone-error' : undefined
+              "
+              @input="formErrors.phone = ''"
+              required
+              placeholder="请输入 11 位手机号"
+            />
+            <p
+              v-if="formErrors.phone"
+              id="auth-phone-error"
+              class="field-error"
+              role="alert"
+            >
+              {{ formErrors.phone }}
+            </p>
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">密码</label>
+            <div class="password-field">
+              <input
+                ref="passwordInput"
+                id="auth-password"
+                v-model="password"
+                aria-label="密码"
+                :type="passwordVisible ? 'text' : 'password'"
+                minlength="8"
+                maxlength="128"
+                :autocomplete="
+                  registering ? 'new-password' : 'current-password'
+                "
+                :disabled="busy"
+                :aria-invalid="!!formErrors.password"
+                :aria-describedby="
+                  formErrors.password ? 'auth-password-error' : undefined
+                "
+                @input="formErrors.password = ''"
+                required
+                placeholder="至少 8 位字符"
+              /><button
+                class="password-reveal"
+                type="button"
+                :aria-label="passwordVisible ? '隐藏密码' : '显示密码'"
+                :aria-pressed="passwordVisible"
+                :disabled="busy"
+                @click="passwordVisible = !passwordVisible"
+              >
+                <AppIcon :name="passwordVisible ? 'eyeOff' : 'eye'" />
+              </button>
+            </div>
+            <p
+              v-if="formErrors.password"
+              id="auth-password-error"
+              class="field-error"
+              role="alert"
+            >
+              {{ formErrors.password }}
+            </p>
+          </div>
+          <button class="primary wide auth-submit" :disabled="busy">
+            <span v-if="busy" class="button-spinner" aria-hidden="true"></span
+            >{{ busy ? "处理中…" : registering ? "注册并登录" : "登录"
+            }}<AppIcon v-if="!busy" name="arrow" /></button
+          ><button
+            class="text-button wide"
+            type="button"
+            :disabled="busy"
+            @click="selectAuthMode(!registering)"
+          >
+            {{ registering ? "已有账号，去登录" : "没有账号？注册" }}
+          </button>
+          <p class="muted small auth-balance-note">
+            新账号钱包余额为 0。课程演示余额由管理员配置。
+          </p>
+        </div>
       </form>
     </main>
     <template v-else>

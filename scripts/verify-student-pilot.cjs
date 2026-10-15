@@ -82,7 +82,7 @@ async function main() {
     });
     await dialog.waitFor();
     assert.equal(
-      await page.evaluate(() => document.activeElement.textContent),
+      await page.evaluate(() => document.activeElement.textContent.trim()),
       "保留餐品",
     );
     await page.screenshot({

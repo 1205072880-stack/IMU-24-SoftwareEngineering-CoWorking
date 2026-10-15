@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 const root = path.resolve(__dirname, ".."),
-  screenshots = path.join(root, "docs/liquid-glass/screenshots");
+  screenshots = path.join(root, "docs/login-scene/screenshots");
 const checks = [],
   measurements = [];
 function pass(test) {
@@ -66,48 +66,17 @@ async function main() {
     assert.match(base.blur, /saturate\((1\.5|150%)\)/);
     assert.equal((base.fill.match(/linear-gradient/g) || []).length, 2);
     assert.equal(base.decorationPointerEvents, "none");
-    const ambient = await page.locator(".ambient-orb").evaluateAll((elements) =>
-      elements.map((element) => {
-        const css = getComputedStyle(element);
-        return {
-          name: css.animationName,
-          duration: css.animationDuration,
-          blur: css.filter,
-          rect: element.getBoundingClientRect().toJSON(),
-          transform: css.transform,
-        };
-      }),
-    );
-    assert.equal(ambient.length, 2);
+    const scene = page.locator(".campus-login-scene");
+    await scene.waitFor();
+    await page.locator(".scene-bg").evaluate((image) => image.decode());
     const box = await panel.boundingBox();
-    assert(
-      ambient.some(
-        (a) =>
-          a.rect.left < box.x + box.width &&
-          a.rect.right > box.x &&
-          a.rect.top < box.y + box.height &&
-          a.rect.bottom > box.y,
-      ),
-    );
-    for (const orb of ambient) {
-      assert.notEqual(orb.name, "none");
-      assert(parseFloat(orb.duration) >= 14 && parseFloat(orb.duration) <= 20);
-      assert.match(orb.blur, /blur/);
-    }
-    await page.waitForTimeout(1100);
-    const later = await page
-      .locator(".ambient-orb")
-      .evaluateAll((elements) =>
-        elements.map((element) => getComputedStyle(element).transform),
-      );
-    assert(ambient.some((a, i) => a.transform !== later[i]));
-    measurements.push({ screen: "student", base, ambient });
+    measurements.push({ screen: "student", base, scene: "static-campus-dawn" });
     pass(
-      "浏览器实际启用 blur(28px)/saturate(150%) 与双层透明渐变；两组光晕在移动且与卡片重叠",
+      "实际玻璃模糊、透明渐变与静态校园背景均生效",
     );
-    // Pause at one real animation instant to make the pointer screenshots directly comparable.
+    // Freeze both decorative layers at one instant to compare pointer effects alone.
     await page
-      .locator(".ambient-orb")
+      .locator(".water-ripple,.glass-flow")
       .evaluateAll((elements) =>
         elements.forEach((element) =>
           element.getAnimations().forEach((animation) => animation.pause()),
@@ -186,7 +155,7 @@ async function main() {
     assert(
       (
         await page
-          .locator(".ambient-orb")
+          .locator(".water-ripple,.glass-flow")
           .evaluateAll((es) => es.map((e) => getComputedStyle(e).animationName))
       ).every((name) => name === "none"),
     );

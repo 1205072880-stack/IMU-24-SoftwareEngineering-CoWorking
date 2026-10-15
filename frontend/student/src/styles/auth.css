@@ -1,27 +1,14 @@
-/* Entry composition: ambient light, a connected journey, and one floating glass surface. */
+/* Static image composition; original form controls and interaction states remain. */
+.auth-mode::before,
+.auth-mode::after {
+  content: none;
+}
 .auth-mode.app-shell {
   display: flex;
   flex-direction: column;
+  position: relative;
 }
-.auth-mode::before {
-  background: linear-gradient(125deg, #161c27, #11151d 55%, #152035);
-}
-.auth-mode::after {
-  content: "";
-  position: fixed;
-  width: 480px;
-  height: 480px;
-  right: 6%;
-  top: 20%;
-  border: 1px solid #aec9ff14;
-  border-radius: 50%;
-  transform: rotate(-28deg) scaleX(0.8);
-  box-shadow:
-    0 0 0 70px #9ab8ef04,
-    0 0 0 140px #9ab8ef03;
-  z-index: -1;
-  pointer-events: none;
-}
+
 .auth-mode .topbar {
   border-bottom-color: #a1c1ff10;
   background: transparent;
@@ -48,114 +35,7 @@
   flex: 1;
   min-height: 0;
 }
-.auth-mode .intro {
-  padding: 16px 0;
-}
-.auth-mode .intro .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font-size: 10px;
-  letter-spacing: 3.5px;
-  color: #bdcdec;
-  margin: 0 0 30px;
-}
-.auth-mode .auth-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ui-warm);
-  box-shadow: 0 0 18px #e8b98255;
-}
-.auth-mode .intro h1 {
-  font-size: clamp(42px, 4.8vw, 68px);
-  line-height: 1.27;
-  letter-spacing: -2px;
-  font-weight: 600;
-  color: var(--ui-text);
-  margin: 0 0 26px;
-}
-.auth-mode .auth-intro-copy {
-  color: #b1bfd4;
-  font-size: 14px;
-  line-height: 2;
-  margin: 0;
-}
-.auth-mode .auth-steps {
-  position: relative;
-  display: flex;
-  list-style: none;
-  gap: 0;
-  margin: 44px 0 0;
-  padding: 0;
-  max-width: 450px;
-}
-.auth-mode .auth-steps::before {
-  content: "";
-  height: 1px;
-  position: absolute;
-  top: 21px;
-  left: 24px;
-  right: 65px;
-  background: linear-gradient(90deg, #9bbdff80, #91b6f526);
-}
-.auth-mode .auth-steps li {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  padding-right: 12px;
-  background: none;
-  border: 0;
-}
-.auth-mode .step-heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  color: #c7d9fc;
-}
-.auth-mode .step-heading .app-icon {
-  width: 42px;
-  height: 42px;
-  padding: 11px;
-  border: 1px solid #95b6ed44;
-  background: #223148;
-  border-radius: 14px;
-  box-shadow: inset 0 1px 0 #ffffff14;
-  z-index: 1;
-}
-.auth-mode .step-heading small {
-  font-size: 10px;
-  color: #adc0de;
-  background: #182130;
-  padding: 3px 4px;
-  z-index: 1;
-}
-.auth-mode .auth-steps strong {
-  display: block;
-  color: #dce6f7;
-  font-size: 12px;
-  font-weight: 550;
-  margin-bottom: 7px;
-}
-.auth-mode .auth-steps li > span:last-child {
-  font-size: 10px;
-  color: var(--ui-muted);
-  line-height: 1.6;
-}
-.auth-mode .auth-footnote {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #97a7c0;
-  font-size: 11px;
-  margin: 35px 0 0;
-}
-.auth-mode .auth-footnote .app-icon {
-  width: 14px;
-  height: 14px;
-  color: var(--ui-warm);
-}
+
 /* LiquidGlassPanel owns the material and pointer highlight. This file only places content. */
 .auth-mode .login-form {
   padding: 30px 32px 26px;
@@ -382,9 +262,6 @@
     grid-template-columns: minmax(0, 1fr) 390px;
     gap: 48px;
   }
-  .auth-mode .intro h1 {
-    font-size: 48px;
-  }
 }
 @media (max-width: 860px) {
   .auth-mode .auth-layout {
@@ -396,56 +273,7 @@
     gap: 28px;
     padding: 30px 0 16px;
   }
-  .auth-mode::after {
-    width: 280px;
-    height: 380px;
-    top: 32%;
-    right: -70px;
-  }
-  .auth-mode .intro {
-    padding: 0;
-  }
-  .auth-mode .intro .eyebrow {
-    font-size: 9px;
-    margin-bottom: 16px;
-  }
-  .auth-mode .intro h1 {
-    font-size: 36px;
-    margin-bottom: 14px;
-    letter-spacing: -1.5px;
-  }
-  .auth-mode .auth-desktop-break {
-    display: none;
-  }
-  .auth-mode .auth-intro-copy {
-    font-size: 12px;
-    line-height: 1.85;
-  }
-  .auth-mode .auth-steps {
-    margin-top: 24px;
-  }
-  .auth-mode .auth-steps::before {
-    top: 16px;
-    right: 50px;
-  }
-  .auth-mode .step-heading {
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .auth-mode .step-heading .app-icon {
-    width: 33px;
-    height: 33px;
-    padding: 8px;
-    border-radius: 11px;
-  }
-  .auth-mode .auth-steps strong {
-    font-size: 11px;
-    margin: 0;
-  }
-  .auth-mode .auth-steps li > span:last-child,
-  .auth-mode .auth-footnote {
-    display: none;
-  }
+
   .auth-mode .login-form {
     padding: 24px;
     width: 100%;
@@ -485,7 +313,10 @@
   .auth-mode .login-form {
     padding: 22px 19px;
   }
-  .auth-mode .intro h1 {
-    font-size: 32px;
+}
+
+@media (max-width: 860px) {
+  .auth-mode .scene-brand {
+    min-height: 145px;
   }
 }

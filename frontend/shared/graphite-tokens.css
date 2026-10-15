@@ -30,8 +30,6 @@
   --liquid-radius: 28px;
   --liquid-shadow:
     0 24px 70px #050b1d66, inset 0 1px 0 #ffffff2b, inset 0 -1px 0 #02071366;
-  --liquid-blue-period: 16s;
-  --liquid-violet-period: 19s;
   --ui-primary-fill: linear-gradient(#a1bce9, #819dce);
   --ui-primary-hover: linear-gradient(#b5cdf5, #96b2df);
   --ui-primary-shadow: 0 6px 22px #0b183f4d, inset 0 1px 0 #ffffff50;

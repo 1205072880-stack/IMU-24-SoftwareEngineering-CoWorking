@@ -1,9 +1,9 @@
 <template>
-  <div class="login-container staff-auth graphite-theme">
-    <LiquidAmbientBackground />
+  <div class="login-container staff-auth graphite-theme campus-scene-host">
+    <CampusLoginScene />
     <div class="login-content">
       <div class="login-left">
-        <div class="brand-intro">
+        <div class="brand-intro scene-accessible">
           <img src="@/assets/logo-white.svg" class="brand-logo" alt="Logo" v-if="false" />
           <h1>商家管理后台</h1>
           <p class="subtitle">Merchant Management System</p>
@@ -78,9 +78,10 @@
 
 <script setup>
 import LiquidGlassPanel from '../../../../shared/components/LiquidGlassPanel.vue'
-import LiquidAmbientBackground from '../../../../shared/components/LiquidAmbientBackground.vue'
+import CampusLoginScene from '../../../../shared/components/CampusLoginScene.vue'
 import '../../../../shared/graphite-tokens.css'
 import '../../../../shared/staff-auth.css'
+import '../../../../shared/campus-scene.css'
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'

@@ -1,0 +1,27 @@
+/* The photograph owns the composition; these rules only layer existing login content. */
+.campus-scene-host {
+  position: relative;
+  isolation: isolate;
+}
+.campus-scene-host .scene-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.campus-scene-host .liquid-glass-panel {
+  --liquid-fill-top: #7188ac14;
+  --liquid-fill: #12223a85;
+  --liquid-fill-bottom: #101d319c;
+  --ui-muted: #c0ccde;
+  --ui-subtle: #adbcd2;
+}
+.campus-scene-host footer {
+  color: #e6edfa;
+  text-shadow: 0 1px 6px #081c35;
+}

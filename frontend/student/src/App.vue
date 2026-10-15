@@ -5,7 +5,8 @@ import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import ResponsiveBasket from "./components/ResponsiveBasket.vue";
 import LiquidGlassPanel from "../../shared/components/LiquidGlassPanel.vue";
-import LiquidAmbientBackground from "../../shared/components/LiquidAmbientBackground.vue";
+import CampusLoginScene from "../../shared/components/CampusLoginScene.vue";
+import "../../shared/campus-scene.css";
 import "../../shared/graphite-tokens.css";
 import "./styles/menu-pilot.css";
 import "./styles/auth.css";
@@ -386,12 +387,12 @@ onUnmounted(() => {
     class="app-shell"
     :class="{
       'pilot-mode graphite-theme': pilot || !user,
-      'auth-mode': !user,
+      'auth-mode campus-scene-host': !user,
       'navigation-open': navOpen,
     }"
     @keydown.esc="closeNavigation"
   >
-    <LiquidAmbientBackground v-if="!user" />
+    <CampusLoginScene v-if="!user" />
     <a v-if="pilot" class="skip-link" href="#student-menu">跳至选餐内容</a>
     <header class="topbar glass-surface">
       <button
@@ -426,33 +427,10 @@ onUnmounted(() => {
     </div>
     <div v-if="message" role="status" class="notice success">{{ message }}</div>
     <main v-if="!user" class="login-layout auth-layout">
-      <section class="intro">
-        <p class="eyebrow">
-          <span class="auth-status-dot" aria-hidden="true"></span>CAMPUS DINING
-        </p>
-        <h1>这餐，<br class="auth-desktop-break" />提前选好。</h1>
-        <p class="auth-intro-copy">
-          浏览食堂与窗口，用校园钱包付款。<br />出餐后，凭订单号到窗口自取。
-        </p>
-        <ol class="auth-steps" aria-label="订餐步骤">
-          <li>
-            <span class="step-heading"
-              ><AppIcon name="menu" /><small>01</small></span
-            ><strong>在线选餐</strong><span>浏览食堂与窗口</span>
-          </li>
-          <li>
-            <span class="step-heading"
-              ><AppIcon name="wallet" /><small>02</small></span
-            ><strong>钱包支付</strong><span>每笔收支有记录</span>
-          </li>
-          <li>
-            <span class="step-heading"
-              ><AppIcon name="bag" /><small>03</small></span
-            ><strong>窗口自取</strong><span>凭订单号来取餐</span>
-          </li>
-        </ol>
-        <p class="auth-footnote">
-          <AppIcon name="pin" />校园食堂 · 学生 Web 端
+      <section class="scene-brand">
+        <h1 class="scene-accessible">IMU · 校园订餐系统</h1>
+        <p class="scene-accessible">
+          浏览食堂与窗口，用校园钱包付款，凭订单号到窗口自取。
         </p>
       </section>
       <LiquidGlassPanel

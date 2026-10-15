@@ -120,7 +120,7 @@ async function main() {
     pass("玻璃确认弹窗焦点、Escape取消、确认清空真实购物车正常");
     await page.getByPlaceholder("在当前窗口搜索").fill("不存在的餐品");
     await page
-      .getByText("当前没有符合条件的在售餐品。", { exact: true })
+      .getByRole("heading", { name: "没有找到这道餐品", exact: true })
       .waitFor();
     await page.getByPlaceholder("在当前窗口搜索").fill("");
     await add.waitFor();
@@ -164,6 +164,10 @@ async function main() {
         .evaluate((e) => e === document.activeElement),
       true,
     );
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("dialog", { name: "购物车面板", exact: true })
+      .waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "展开导航", exact: true }).click();
     await page.getByRole("button", { name: "我的订单", exact: true }).click();
     await page

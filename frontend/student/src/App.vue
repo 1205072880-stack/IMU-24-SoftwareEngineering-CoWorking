@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { api, session } from "./api";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
+import ResponsiveBasket from "./components/ResponsiveBasket.vue";
 import "../../shared/graphite-tokens.css";
 import "./styles/menu-pilot.css";
 import "./styles/auth.css";
@@ -92,7 +93,7 @@ const foods = computed(() =>
     ...sets.value.map((d) => ({ ...d, kind: "setmeal" })),
   ].filter((d) => d.name.includes(query.value.trim())),
 );
-// 首轮视觉试点仅作用于登录后的选餐首页。
+// 主题只作用于学生入口和选餐页，保留其他业务页面的现有样式。
 const pilot = computed(() => Boolean(user.value) && tab.value === "menu");
 const navOpen = ref(false),
   navToggle = ref(null),
@@ -100,6 +101,14 @@ const navOpen = ref(false),
   basket = ref(null);
 const clearConfirmation = ref(null),
   imageErrors = ref({});
+const basketSurface = ref(null);
+const menuLoading = ref(false),
+  menuError = ref("");
+async function resetFilters() {
+  query.value = "";
+  canteen.value = "";
+  await run(loadMerchants);
+}
 const cartCount = computed(() =>
   cart.value.reduce((sum, item) => sum + item.number, 0),
 );
@@ -115,14 +124,9 @@ function closeNavigation() {
   navOpen.value = false;
   navToggle.value?.focus();
 }
-function showBasket() {
+async function showBasket() {
+  await basketSurface.value?.open();
   basket.value?.focus({ preventScroll: true });
-  basket.value?.scrollIntoView({
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "instant"
-      : "smooth",
-    block: "start",
-  });
 }
 
 // 第一步：统一处理操作状态；写操作完成前禁用按钮，避免重复提交。
@@ -197,14 +201,23 @@ async function loadMenu() {
   dishes.value = [];
   sets.value = [];
   flavors.value = {};
+  menuError.value = "";
   if (!merchant.value) return;
-  localStorage.setItem("campus.student.web.merchant", merchant.value);
-  const [dishList, setList] = await Promise.all([
-    api("/dish/list?merchantId=" + merchant.value),
-    api("/setmeal/list?status=1&merchantId=" + merchant.value),
-  ]);
-  dishes.value = dishList;
-  sets.value = setList;
+  menuLoading.value = true;
+  try {
+    localStorage.setItem("campus.student.web.merchant", merchant.value);
+    const [dishList, setList] = await Promise.all([
+      api("/dish/list?merchantId=" + merchant.value),
+      api("/setmeal/list?status=1&merchantId=" + merchant.value),
+    ]);
+    dishes.value = dishList;
+    sets.value = setList;
+  } catch (e) {
+    menuError.value = e.message || "餐品加载失败，请重试";
+    throw e;
+  } finally {
+    menuLoading.value = false;
+  }
 }
 function options(flavor) {
   try {
@@ -377,7 +390,7 @@ onUnmounted(() => {
     @keydown.esc="closeNavigation"
   >
     <a v-if="pilot" class="skip-link" href="#student-menu">跳至选餐内容</a>
-    <header class="topbar">
+    <header class="topbar glass-surface">
       <button
         v-if="pilot"
         ref="navToggle"
@@ -440,13 +453,18 @@ onUnmounted(() => {
         </p>
       </section>
       <form
-        class="panel login-form"
+        class="panel login-form glass-surface"
         @submit.prevent="login"
         novalidate
         :aria-busy="busy"
         aria-labelledby="auth-heading"
       >
-        <div class="auth-tabs" role="tablist" aria-label="账号操作">
+        <div
+          class="auth-tabs"
+          :class="{ 'is-register': registering }"
+          role="tablist"
+          aria-label="账号操作"
+        >
           <button
             ref="loginTab"
             type="button"
@@ -492,7 +510,7 @@ onUnmounted(() => {
           <span class="auth-form-symbol" aria-hidden="true"
             ><AppIcon :name="registering ? 'menu' : 'wallet'"
           /></span>
-          <h2 id="auth-heading">
+          <h2 id="auth-heading" :key="registering" class="auth-switch-heading">
             {{ registering ? "注册学生账号" : "登录学生账号" }}
           </h2>
           <p class="muted">
@@ -605,7 +623,7 @@ onUnmounted(() => {
       <nav
         id="student-navigation"
         ref="navigation"
-        class="tabs"
+        class="tabs glass-surface"
         aria-label="学生功能"
       >
         <p v-if="pilot" class="nav-caption">我的食堂</p>
@@ -645,7 +663,7 @@ onUnmounted(() => {
         </section>
         <div class="order-layout">
           <section>
-            <div class="filters panel">
+            <div class="filters" role="group" aria-label="餐品筛选">
               <label
                 >食堂<select
                   aria-label="食堂"
@@ -675,6 +693,13 @@ onUnmounted(() => {
               ><label
                 >搜索餐品<input v-model="query" placeholder="在当前窗口搜索"
               /></label>
+              <button
+                class="text-button reset-filters"
+                :disabled="busy || (!query && !canteen)"
+                @click="resetFilters"
+              >
+                重置
+              </button>
             </div>
             <div class="menu-section-title">
               <div>
@@ -685,9 +710,34 @@ onUnmounted(() => {
                 busy ? "正在更新…" : foods.length + " 款餐品"
               }}</span>
             </div>
-            <p v-if="!foods.length" class="empty panel">
-              {{ busy ? "正在加载餐品…" : "当前没有符合条件的在售餐品。" }}
-            </p>
+            <div v-if="menuLoading" class="menu-empty" role="status">
+              <span class="loading-orbit" aria-hidden="true"></span>
+              <h3>正在加载餐品</h3>
+              <p>稍等，正在获取当前窗口的菜单。</p>
+            </div>
+            <div v-else-if="menuError" class="menu-empty" role="status">
+              <span class="empty-emblem"><AppIcon name="meal" /></span>
+              <h3>菜单暂时没能加载</h3>
+              <p>{{ menuError }}</p>
+              <button :disabled="busy" @click="run(loadMenu)">重新加载</button>
+            </div>
+            <div v-else-if="!foods.length" class="menu-empty" role="status">
+              <span class="empty-emblem"><AppIcon name="meal" /></span>
+              <h3>
+                {{ query.trim() ? "没有找到这道餐品" : "这里还没有在售餐品" }}
+              </h3>
+              <p>
+                {{
+                  query.trim()
+                    ? "试试其他关键词，或返回当前窗口的全部菜单。"
+                    : "可以切换窗口查看，或稍后刷新菜单。"
+                }}
+              </p>
+              <button v-if="query.trim()" @click="query = ''">清除搜索</button
+              ><button v-else :disabled="busy" @click="run(loadMenu)">
+                刷新菜单
+              </button>
+            </div>
             <div class="food-grid">
               <article
                 v-for="food in foods"
@@ -760,77 +810,82 @@ onUnmounted(() => {
               </article>
             </div>
           </section>
-          <aside
-            ref="basket"
-            class="panel basket"
-            id="student-basket"
-            tabindex="-1"
-            aria-label="购物车"
-          >
-            <div class="section-title">
-              <h2>
-                <AppIcon name="bag" />购物车
-                <span class="cart-count">{{ cartCount }}</span>
-              </h2>
-              <button
-                class="text-button"
-                :disabled="busy || !cart.length"
-                @click="clearCart"
-              >
-                清空
-              </button>
-            </div>
-            <p class="muted small cart-subtitle">
-              餐品做好后，凭订单号到窗口领取。
-            </p>
-            <div v-if="!cart.length" class="empty basket-empty">
-              <span class="empty-icon"><AppIcon name="bag" /></span
-              ><strong>这一餐，还没选好</strong>
-              <p>把喜欢的餐品加入购物车<br />在这里一起结算</p>
-            </div>
-            <div v-for="item in cart" :key="item.id" class="cart-line">
-              <strong>{{ item.name }}</strong
-              ><small>{{ item.dishFlavor }}</small>
+          <ResponsiveBasket ref="basketSurface" :empty="!cart.length">
+            <aside
+              ref="basket"
+              class="panel basket"
+              :class="{ 'is-empty': !cart.length }"
+              id="student-basket"
+              tabindex="-1"
+              aria-label="购物车"
+            >
               <div class="section-title">
-                <span>¥{{ cents(item.amount * item.number) }}</span>
-                <div class="quantity">
-                  <button
-                    :disabled="busy"
-                    :aria-label="'减少：' + item.name"
-                    @click="quantity(item, false)"
-                  >
-                    −</button
-                  ><span>{{ item.number }}</span
-                  ><button
-                    :disabled="busy || item.number >= 99"
-                    :aria-label="'增加：' + item.name"
-                    @click="quantity(item, true)"
-                  >
-                    ＋
-                  </button>
+                <h2>
+                  <AppIcon name="bag" />购物车
+                  <span class="cart-count">{{ cartCount }}</span>
+                </h2>
+                <button
+                  class="text-button"
+                  :disabled="busy || !cart.length"
+                  @click="clearCart"
+                >
+                  清空
+                </button>
+              </div>
+              <p class="muted small cart-subtitle">
+                餐品做好后，凭订单号到窗口领取。
+              </p>
+              <div v-if="!cart.length" class="empty basket-empty">
+                <span class="empty-icon"><AppIcon name="bag" /></span
+                ><strong>这一餐，还没选好</strong>
+                <p>把喜欢的餐品加入购物车<br />在这里一起结算</p>
+              </div>
+              <div v-for="item in cart" :key="item.id" class="cart-line">
+                <strong>{{ item.name }}</strong
+                ><small>{{ item.dishFlavor }}</small>
+                <div class="section-title">
+                  <span>¥{{ cents(item.amount * item.number) }}</span>
+                  <div class="quantity">
+                    <button
+                      :disabled="busy"
+                      :aria-label="'减少：' + item.name"
+                      @click="quantity(item, false)"
+                    >
+                      −</button
+                    ><span>{{ item.number }}</span
+                    ><button
+                      :disabled="busy || item.number >= 99"
+                      :aria-label="'增加：' + item.name"
+                      @click="quantity(item, true)"
+                    >
+                      ＋
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-            <label
-              >订单备注<textarea
-                v-model="remark"
-                maxlength="100"
-                placeholder="例如：少放辣椒"
-                rows="2"
-              ></textarea>
-            </label>
-            <div class="section-title total">
-              <span>预计合计</span><strong>¥{{ cents(cartTotal) }}</strong>
-            </div>
-            <p class="muted small">最终金额以下单时的窗口价格为准。</p>
-            <button
-              class="primary wide"
-              :disabled="busy || !cart.length"
-              @click="checkout"
-            >
-              {{ busy ? "处理中…" : "提交订单" }}<AppIcon name="arrow" />
-            </button>
-          </aside>
+              <template v-if="cart.length">
+                <label
+                  >订单备注<textarea
+                    v-model="remark"
+                    maxlength="100"
+                    placeholder="例如：少放辣椒"
+                    rows="2"
+                  ></textarea>
+                </label>
+                <div class="section-title total">
+                  <span>预计合计</span><strong>¥{{ cents(cartTotal) }}</strong>
+                </div>
+                <p class="muted small">最终金额以下单时的窗口价格为准。</p>
+                <button
+                  class="primary wide"
+                  :disabled="busy || !cart.length"
+                  @click="checkout"
+                >
+                  {{ busy ? "处理中…" : "提交订单" }}<AppIcon name="arrow" />
+                </button>
+              </template>
+            </aside>
+          </ResponsiveBasket>
         </div>
       </main>
       <main v-else-if="tab === 'orders'">
@@ -1005,7 +1060,11 @@ onUnmounted(() => {
         </section>
       </main>
     </template>
-    <button v-if="pilot" class="mobile-basket" @click="showBasket">
+    <button
+      v-if="pilot"
+      class="mobile-basket glass-surface"
+      @click="showBasket"
+    >
       <AppIcon name="bag" /><span
         >购物车 <small>{{ cartCount }} 份</small></span
       ><strong>¥{{ cents(cartTotal) }}</strong

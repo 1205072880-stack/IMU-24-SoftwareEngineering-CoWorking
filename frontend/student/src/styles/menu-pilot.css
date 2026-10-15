@@ -13,8 +13,8 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(ellipse at 80% 0%, rgb(98 123 169 / 8%), transparent 48%),
-    var(--ui-bg);
+    radial-gradient(ellipse at 12% 16%, #405f9838, transparent 38%),
+    radial-gradient(ellipse at 90% 0%, #7361a92b, transparent 50%), var(--ui-bg);
   pointer-events: none;
 }
 .pilot-mode :is(button, input, select, textarea) {
@@ -87,10 +87,10 @@
   font-size: 12px;
 }
 .pilot-mode .topbar {
-  height: 78px;
-  padding: 0 30px;
+  height: 62px;
+  padding: 0 24px;
   border-bottom: 1px solid var(--ui-border-soft);
-  background: #20242c;
+  background: var(--ui-glass-solid);
   position: sticky;
   top: 0;
   z-index: 30;
@@ -162,8 +162,8 @@
 }
 .pilot-mode .tabs {
   position: fixed;
-  inset: 98px auto 22px 20px;
-  width: 196px;
+  inset: 78px auto 18px 16px;
+  width: 176px;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -171,8 +171,8 @@
   gap: 7px;
   padding: 22px 12px 16px;
   margin: 0;
-  background: #222730;
-  border: 1px solid #3c4553;
+  background: var(--ui-glass-solid);
+  border: 1px solid var(--ui-glass-edge);
   border-radius: var(--ui-radius-lg);
   box-shadow: var(--ui-shadow-float);
 }
@@ -246,8 +246,8 @@
   color: var(--ui-subtle);
 }
 .pilot-mode .menu-main {
-  margin: 0 auto 0 236px;
-  padding: 32px 32px 16px;
+  margin: 0 auto 0 208px;
+  padding: 28px 28px 16px;
   max-width: 1680px;
   outline: none;
 }
@@ -256,7 +256,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 4px 0 30px;
+  padding: 4px 0 24px;
 }
 .pilot-mode .heading h1 {
   font-size: clamp(26px, 2.3vw, 36px);
@@ -300,9 +300,9 @@
 }
 .pilot-mode .order-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 306px;
+  grid-template-columns: minmax(0, 1fr) 288px;
   align-items: start;
-  gap: 24px;
+  gap: 20px;
 }
 .pilot-mode .order-layout > section {
   min-width: 0;
@@ -315,11 +315,11 @@
 }
 .pilot-mode .filters {
   display: grid;
-  grid-template-columns: 1fr 1.25fr 1fr;
-  gap: 16px;
-  padding: 18px;
-  margin-bottom: 28px;
-  background: var(--ui-sidebar);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) auto;
+  gap: 12px;
+  padding: 0 0 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--ui-border-soft);
 }
 .pilot-mode .filters input {
   min-width: 0;
@@ -369,15 +369,21 @@
 .pilot-mode .food-image {
   height: 142px;
   flex: 0 0 auto;
-  background: radial-gradient(ellipse at 50% 0, #435168 0%, #303b4a 65%);
+  background:
+    radial-gradient(ellipse at 65% 15%, #6481ad55, transparent 65%),
+    linear-gradient(140deg, #2e405a, #243248);
   color: #b9c9de;
   position: relative;
 }
 .pilot-mode .food:nth-child(3n + 2) .food-image {
-  background: radial-gradient(ellipse at 50% 0, #4b505b, #343b46 65%);
+  background:
+    radial-gradient(ellipse at 65% 15%, #aa896c38, transparent 65%),
+    linear-gradient(140deg, #3c3c42, #2c333f);
 }
 .pilot-mode .food:nth-child(3n) .food-image {
-  background: radial-gradient(ellipse at 50% 0, #435453, #303e42 65%);
+  background:
+    radial-gradient(ellipse at 65% 15%, #659c9438, transparent 65%),
+    linear-gradient(140deg, #2e434a, #253442);
 }
 .pilot-mode .food-image::after {
   content: "";
@@ -491,11 +497,11 @@
   vertical-align: -1px;
 }
 .pilot-mode .basket {
-  position: sticky;
-  top: 100px;
+  position: relative;
+  top: auto;
   padding: 22px;
   background: var(--ui-surface);
-  max-height: calc(100dvh - 122px);
+  max-height: none;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #556174 transparent;
@@ -657,7 +663,7 @@
   height: 17px;
 }
 .pilot-mode .notice {
-  margin: 20px 32px 0 268px;
+  margin: 20px 28px 0 236px;
   border: 1px solid #526479;
   font-size: 12px;
 }
@@ -677,7 +683,7 @@
   padding: 50px 20px;
 }
 .pilot-mode footer {
-  margin: 8px 32px 0 268px;
+  margin: 8px 28px 0 236px;
   padding: 25px 0 28px;
   color: var(--ui-subtle);
   font-size: 10px;
@@ -706,17 +712,17 @@
   (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))
 ) {
   .pilot-mode .topbar {
-    background: rgb(32 36 44 / 84%);
+    background: var(--ui-glass);
     backdrop-filter: blur(20px) saturate(115%);
     -webkit-backdrop-filter: blur(20px) saturate(115%);
   }
   .pilot-mode .tabs {
-    background: rgb(35 41 51 / 86%);
+    background: var(--ui-glass);
     backdrop-filter: blur(22px) saturate(115%);
     -webkit-backdrop-filter: blur(22px) saturate(115%);
   }
   .pilot-mode .mobile-basket {
-    background: rgb(42 50 63 / 90%);
+    background: var(--ui-glass);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }
@@ -741,62 +747,9 @@
 .pilot-mode .menu-main {
   animation: pilot-appear 280ms var(--ui-ease) both;
 }
-@media (min-width: 1700px) {
-  .pilot-mode .food-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 1200px) {
-  .pilot-mode .tabs {
-    left: 14px;
-    width: 172px;
-    padding-inline: 10px;
-  }
-  .pilot-mode .menu-main {
-    margin-left: 200px;
-    padding: 28px 24px;
-  }
-  .pilot-mode .order-layout {
-    grid-template-columns: minmax(0, 1fr) 276px;
-    gap: 18px;
-  }
-  .pilot-mode .filters {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .pilot-mode .filters label:last-child {
-    grid-column: 1 / -1;
-  }
-  .pilot-mode .food-body {
-    padding: 16px;
-  }
-  .pilot-mode .food-image {
-    height: 125px;
-  }
-  .pilot-mode .basket {
-    padding: 18px;
-  }
-  .pilot-mode .notice,
-  .pilot-mode footer {
-    margin-left: 224px;
-    margin-right: 24px;
-  }
-}
-@media (min-width: 781px) and (max-width: 1020px) {
-  .pilot-mode .order-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .pilot-mode .basket {
-    position: static;
-    max-height: none;
-  }
-  .pilot-mode .heading .pickup-label {
-    display: none;
-  }
-}
 @media (max-width: 780px) {
   .pilot-mode .topbar {
-    height: 70px;
+    height: 62px;
     padding: 0 18px;
     gap: 12px;
   }
@@ -832,7 +785,7 @@
   }
   .pilot-mode .tabs {
     display: none;
-    inset: 82px 16px auto;
+    inset: 74px 16px auto;
     width: auto;
     padding: 18px 14px;
     border-radius: var(--ui-radius-md);
@@ -857,7 +810,7 @@
   .pilot-mode.navigation-open .nav-dismiss {
     display: block;
     position: fixed;
-    inset: 70px 0 0;
+    inset: 62px 0 0;
     width: 100%;
     z-index: 35;
     background: rgb(7 11 19 / 55%);
@@ -896,9 +849,10 @@
     gap: 24px;
   }
   .pilot-mode .filters {
-    padding: 15px;
-    gap: 15px 12px;
-    margin-bottom: 25px;
+    padding: 0 0 18px;
+    gap: 12px;
+    margin-bottom: 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .pilot-mode .filters select {
     font-size: 12px;
@@ -1050,5 +1004,349 @@
     animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Shopping workspace and native responsive drawer. */
+.pilot-mode .filters label {
+  min-width: 0;
+}
+.pilot-mode .filters :is(input, select) {
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 9px 10px;
+  width: 100%;
+}
+.pilot-mode .filters .reset-filters {
+  align-self: end;
+  min-height: 40px;
+  padding: 8px;
+  font-size: 11px;
+}
+.pilot-mode .food {
+  background: linear-gradient(145deg, #2a3546, #222d3d);
+  border-color: #9fbce71c;
+  border-radius: 17px;
+}
+.pilot-mode .food-image {
+  height: 150px;
+}
+.pilot-mode .food-placeholder::before {
+  content: "";
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  border: 1px solid #d6e3ff1a;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 15px #d6e3ff04,
+    0 0 0 30px #d6e3ff03;
+  pointer-events: none;
+}
+.pilot-mode .food-placeholder .app-icon {
+  margin-bottom: 0;
+}
+.pilot-mode .food-placeholder small {
+  position: relative;
+  background: #27374b;
+  padding: 4px 8px;
+  border-radius: 20px;
+}
+.pilot-mode .food-action strong {
+  color: #f0d1ab;
+}
+.pilot-mode .tabs button.active {
+  background: linear-gradient(100deg, #92b6ff2b, #92b6ff0e);
+  border-color: #aac8ff2b;
+}
+.pilot-mode .tabs button.active::before {
+  left: 0;
+  background: var(--ui-accent);
+  box-shadow: 0 0 12px #94b6ff55;
+}
+.pilot-mode .basket-shell {
+  position: sticky;
+  top: 82px;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  color: var(--ui-text);
+  border-radius: 20px;
+  max-height: calc(100dvh - 104px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pilot-mode .basket-shell:not([open]) {
+  display: none;
+}
+.pilot-mode .basket {
+  background: transparent;
+  border: 0;
+  padding: 20px;
+  outline: none;
+}
+.pilot-mode .basket.is-empty .cart-subtitle {
+  display: none;
+}
+.pilot-mode .basket-empty {
+  padding: 22px 0 8px;
+  gap: 12px;
+}
+.pilot-mode .basket-empty .empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: #a4c3ff0c;
+  border-color: #b9ceef26;
+}
+.pilot-mode .basket-empty .empty-icon .app-icon {
+  width: 22px;
+  height: 22px;
+}
+.pilot-mode .basket-empty p {
+  font-size: 11px;
+}
+.pilot-mode .basket-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+}
+.pilot-mode .menu-empty {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 20px;
+  border: 1px dashed #98b3db2b;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 30%, #748fc70c, transparent 60%);
+}
+.pilot-mode .empty-emblem {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 23px;
+  background: linear-gradient(135deg, #6b8dcb26, #9ca7df08);
+  border: 1px solid #a9c4ef2b;
+  box-shadow: 0 0 0 9px #9bbcfb04;
+  color: #bfd1ef;
+  margin-bottom: 20px;
+}
+.pilot-mode .empty-emblem .app-icon {
+  width: 29px;
+  height: 29px;
+}
+.pilot-mode .menu-empty h3 {
+  font-size: 17px;
+  font-weight: 550;
+  margin: 0 0 10px;
+}
+.pilot-mode .menu-empty p {
+  font-size: 12px;
+  color: var(--ui-muted);
+  line-height: 1.9;
+  margin: 0 0 22px;
+  max-width: 380px;
+}
+.pilot-mode .menu-empty button {
+  padding: 9px 18px;
+  font-size: 12px;
+}
+.pilot-mode .loading-orbit {
+  height: 32px;
+  width: 32px;
+  border: 2px solid #9abbff26;
+  border-top-color: var(--ui-accent);
+  border-radius: 50%;
+  animation: ui-spin 800ms linear infinite;
+  margin-bottom: 22px;
+}
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes basket-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes basket-out {
+  to {
+    opacity: 0;
+    transform: translateX(20px) scale(0.985);
+  }
+}
+@media (min-width: 1350px) {
+  .pilot-mode .food-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pilot-mode .food-body {
+    padding: 17px;
+  }
+}
+@media (min-width: 781px) and (max-width: 1180px) {
+  .pilot-mode .tabs {
+    width: 166px;
+    left: 12px;
+  }
+  .pilot-mode .menu-main {
+    margin-left: 192px;
+    padding: 26px 24px 20px;
+  }
+  .pilot-mode footer,
+  .pilot-mode .notice {
+    margin-left: 216px;
+    margin-right: 24px;
+  }
+  .pilot-mode .mobile-basket {
+    left: 216px;
+    right: 24px;
+  }
+}
+@media (max-width: 1180px) {
+  .pilot-mode .order-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pilot-mode .basket-shell {
+    position: fixed;
+    inset: 12px 12px 12px auto;
+    width: min(410px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+    border-radius: 23px;
+    box-shadow: var(--ui-glass-shadow);
+  }
+  .pilot-mode .basket-shell[open] {
+    animation: basket-in 260ms var(--ui-spring) both;
+  }
+  /* Hide the former wide-screen panel immediately while matchMedia synchronizes. */
+  .pilot-mode .basket-shell[open]:not(:modal) {
+    display: none;
+  }
+  .pilot-mode .basket-shell.closing {
+    animation: basket-out 200ms var(--ui-ease) both;
+  }
+  .pilot-mode .basket-shell::backdrop {
+    background: #050c1b80;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+  .pilot-mode:has(.basket-shell:modal) {
+    overflow: hidden;
+  }
+  body:has(.basket-shell:modal) {
+    overflow: hidden;
+  }
+  .pilot-mode .basket {
+    padding: 26px 22px;
+  }
+  .pilot-mode .basket .section-title:first-child {
+    padding-right: 34px;
+  }
+  .pilot-mode .basket .cart-subtitle {
+    margin-bottom: 10px;
+  }
+  .pilot-mode .mobile-basket {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 25;
+    padding: 12px 18px;
+    min-height: 58px;
+    border: 1px solid var(--ui-glass-edge);
+    border-radius: 18px;
+    background: var(--ui-glass-solid);
+    box-shadow: var(--ui-glass-shadow);
+  }
+  .pilot-mode .mobile-basket strong {
+    margin-left: auto;
+    font-size: 18px;
+  }
+  .pilot-mode .mobile-basket small {
+    margin-left: 6px;
+    color: var(--ui-muted);
+    font-size: 11px;
+  }
+  .pilot-mode footer {
+    padding-bottom: 110px;
+  }
+}
+@supports (
+  (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))
+) {
+  .pilot-mode .basket-shell,
+  .pilot-mode .mobile-basket {
+    background: var(--ui-glass);
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+  }
+}
+@media (max-width: 780px) {
+  .pilot-mode .filters label:nth-child(3) {
+    grid-column: 1;
+  }
+  .pilot-mode .filters .reset-filters {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .pilot-mode .filters label:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-right: 54px;
+  }
+  .pilot-mode .filters .reset-filters {
+    grid-row: 2;
+    z-index: 1;
+  }
+  .pilot-mode .filters :is(input, select),
+  .pilot-mode .flavor select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .pilot-mode .food-image {
+    height: 122px;
+  }
+  .pilot-mode .menu-main {
+    padding-top: 23px;
+  }
+  .pilot-mode .basket-shell {
+    inset: auto 8px 8px;
+    width: calc(100vw - 16px);
+    max-height: calc(90dvh - 16px);
+    border-radius: 25px;
+  }
+  .pilot-mode .basket-close {
+    top: 16px;
+  }
+  .pilot-mode .heading h1 {
+    font-size: 27px;
+  }
+  .pilot-mode .food-placeholder::before {
+    width: 62px;
+    height: 62px;
+  }
+}
+@media (max-width: 360px) {
+  .pilot-mode .food-image {
+    height: 150px;
   }
 }

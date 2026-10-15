@@ -1,21 +1,26 @@
-/* Graphite v1 — opt-in tokens. Importing this file does not theme other pages. */
+/* Graphite / Liquid v2 — opt-in tokens. Importing this file does not theme other pages. */
 .graphite-theme {
   color-scheme: dark;
-  --ui-bg: #171a20;
-  --ui-sidebar: #20242c;
-  --ui-surface: #252b35;
-  --ui-card: #2c323d;
-  --ui-input: #222730;
-  --ui-border: #3a4351;
-  --ui-border-soft: #333c49;
-  --ui-accent: #8eaff2;
+  --ui-bg: #11151d;
+  --ui-sidebar: #1b2230;
+  --ui-surface: #202938;
+  --ui-card: #242d3b;
+  --ui-input: #182130;
+  --ui-border: #3c4a60;
+  --ui-border-soft: #303c50;
+  --ui-accent: #94b6ff;
   --ui-accent-hover: #a4bef5;
   --ui-accent-ink: #17243f;
-  --ui-text: #edf0f5;
-  --ui-muted: #a7b0bf;
+  --ui-text: #f1f4f9;
+  --ui-muted: #abb6c8;
   --ui-subtle: #929eaf;
   --ui-success: #a4d6ba;
   --ui-danger: #ffb8ae;
+  --ui-warm: #e8b982;
+  --ui-glass: rgba(38, 48, 66, 0.62);
+  --ui-glass-solid: #283448;
+  --ui-glass-edge: rgba(193, 213, 255, 0.24);
+  --ui-glass-shadow: 0 24px 70px #050b1d66, inset 0 1px 0 #ffffff1f;
   --ui-font:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
   --ui-text-xs: 10px;
@@ -44,4 +49,20 @@
   font-family: var(--ui-font);
   color: var(--ui-text);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Material primitives. Opaque fallback comes first; blur is progressive enhancement. */
+.graphite-theme .glass-surface {
+  background: var(--ui-glass-solid);
+  border: 1px solid var(--ui-glass-edge);
+  box-shadow: var(--ui-glass-shadow);
+}
+@supports (
+  (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))
+) {
+  .graphite-theme .glass-surface {
+    background: var(--ui-glass);
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+  }
 }

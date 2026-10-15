@@ -39,7 +39,7 @@ defineExpose({ open });
 <template>
   <dialog
     ref="element"
-    class="glass-confirm"
+    class="glass-confirm glass-surface"
     :class="{ closing }"
     aria-labelledby="cart-confirm-title"
     aria-describedby="cart-confirm-description"
@@ -122,7 +122,7 @@ defineExpose({ open });
   (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))
 ) {
   .glass-confirm {
-    background: rgb(44 51 64 / 92%);
+    background: var(--ui-glass);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
   }

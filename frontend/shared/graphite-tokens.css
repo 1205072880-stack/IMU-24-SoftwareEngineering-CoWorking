@@ -1,0 +1,47 @@
+/* Graphite v1 — opt-in tokens. Importing this file does not theme other pages. */
+.graphite-theme {
+  color-scheme: dark;
+  --ui-bg: #171a20;
+  --ui-sidebar: #20242c;
+  --ui-surface: #252b35;
+  --ui-card: #2c323d;
+  --ui-input: #222730;
+  --ui-border: #3a4351;
+  --ui-border-soft: #333c49;
+  --ui-accent: #8eaff2;
+  --ui-accent-hover: #a4bef5;
+  --ui-accent-ink: #17243f;
+  --ui-text: #edf0f5;
+  --ui-muted: #a7b0bf;
+  --ui-subtle: #929eaf;
+  --ui-success: #a4d6ba;
+  --ui-danger: #ffb8ae;
+  --ui-font:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --ui-text-xs: 10px;
+  --ui-text-sm: 12px;
+  --ui-text-md: 14px;
+  --ui-text-lg: 16px;
+  --ui-title-sm: 20px;
+  --ui-title-lg: 36px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-radius-sm: 9px;
+  --ui-radius-md: 14px;
+  --ui-radius-lg: 20px;
+  --ui-shadow: 0 12px 36px rgb(5 8 14 / 20%);
+  --ui-shadow-float:
+    0 20px 64px rgb(5 8 14 / 38%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  --ui-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ui-spring: cubic-bezier(0.2, 0.9, 0.3, 1.12);
+  --ui-fast: 160ms;
+  --ui-duration: 240ms;
+  font-family: var(--ui-font);
+  color: var(--ui-text);
+  -webkit-font-smoothing: antialiased;
+}

@@ -6,7 +6,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 const root = path.resolve(__dirname, ".."),
-  output = path.join(root, "docs/ui-pilot/screenshots");
+  output = path.join(root, "docs/student-glass/screenshots");
 const demo = JSON.parse(
   fs.readFileSync(path.join(root, ".local/defense-demo.json"), "utf8"),
 );

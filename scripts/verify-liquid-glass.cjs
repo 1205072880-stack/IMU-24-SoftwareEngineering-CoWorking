@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 const root = path.resolve(__dirname, ".."),
-  screenshots = path.join(root, "docs/login-scene/screenshots");
+  screenshots = path.join(root, "docs/student-glass/screenshots/login-regression");
 const checks = [],
   measurements = [];
 function pass(test) {

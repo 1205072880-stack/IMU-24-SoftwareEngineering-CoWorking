@@ -86,7 +86,7 @@ async function main() {
       "保留餐品",
     );
     await page.screenshot({
-      path: path.join(root, "docs/ui-pilot/screenshots/after-dialog.png"),
+      path: path.join(root, "docs/student-glass/screenshots/after-dialog.png"),
     });
     const modalAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
@@ -173,7 +173,8 @@ async function main() {
     await page
       .getByRole("heading", { name: "我的订单", exact: true })
       .waitFor();
-    assert.equal(await page.locator(".pilot-mode").count(), 0);
+    assert.equal(await page.locator(".student-mode").count(), 1);
+    await page.getByRole("button", { name: "展开导航", exact: true }).click();
     await page.getByRole("button", { name: "选餐", exact: true }).click();
     await page.locator(".pilot-mode").waitFor();
     pass("手机导航可展开/Escape关闭，购物车快捷入口可聚焦，订单导航保持原功能");

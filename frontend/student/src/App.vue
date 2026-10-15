@@ -4,12 +4,14 @@ import { api, session } from "./api";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import ResponsiveBasket from "./components/ResponsiveBasket.vue";
+import StudentGlassPanel from "./components/StudentGlassPanel.vue";
 import LiquidGlassPanel from "../../shared/components/LiquidGlassPanel.vue";
 import CampusLoginScene from "../../shared/components/CampusLoginScene.vue";
 import "../../shared/campus-scene.css";
 import "../../shared/graphite-tokens.css";
 import "./styles/menu-pilot.css";
 import "./styles/auth.css";
+import "./styles/student-glass.css";
 
 const user = ref(null),
   tab = ref("menu"),
@@ -96,7 +98,8 @@ const foods = computed(() =>
     ...sets.value.map((d) => ({ ...d, kind: "setmeal" })),
   ].filter((d) => d.name.includes(query.value.trim())),
 );
-// 主题只作用于学生入口和选餐页，保留其他业务页面的现有样式。
+const studentMode = computed(() => Boolean(user.value));
+// pilot now identifies the menu interaction scope; all authenticated pages share the student shell.
 const pilot = computed(() => Boolean(user.value) && tab.value === "menu");
 const navOpen = ref(false),
   navToggle = ref(null),
@@ -119,7 +122,7 @@ async function toggleNavigation() {
   navOpen.value = !navOpen.value;
   if (navOpen.value) {
     await nextTick();
-    navigation.value?.querySelector('[aria-current="page"]')?.focus();
+    navigation.value?.element?.querySelector('[aria-current="page"]')?.focus();
   }
 }
 function closeNavigation() {
@@ -129,7 +132,7 @@ function closeNavigation() {
 }
 async function showBasket() {
   await basketSurface.value?.open();
-  basket.value?.focus({ preventScroll: true });
+  basket.value?.element?.focus({ preventScroll: true });
 }
 
 // 第一步：统一处理操作状态；写操作完成前禁用按钮，避免重复提交。
@@ -386,17 +389,24 @@ onUnmounted(() => {
   <div
     class="app-shell"
     :class="{
-      'pilot-mode graphite-theme': pilot || !user,
+      'pilot-mode graphite-theme': true,
+      'student-mode student-shell': studentMode,
       'auth-mode campus-scene-host': !user,
       'navigation-open': navOpen,
     }"
     @keydown.esc="closeNavigation"
   >
     <CampusLoginScene v-if="!user" />
+    <div v-if="studentMode" class="student-wallpaper" aria-hidden="true"></div>
     <a v-if="pilot" class="skip-link" href="#student-menu">跳至选餐内容</a>
-    <header class="topbar glass-surface">
+    <component
+      :is="studentMode ? StudentGlassPanel : 'header'"
+      as="header"
+      material="shell"
+      class="topbar glass-surface"
+    >
       <button
-        v-if="pilot"
+        v-if="studentMode"
         ref="navToggle"
         class="mobile-nav-toggle"
         :aria-label="navOpen ? '收起导航' : '展开导航'"
@@ -407,12 +417,12 @@ onUnmounted(() => {
         <AppIcon :name="navOpen ? 'close' : 'navigation'" />
       </button>
       <a class="brand" href="/"
-        ><span v-if="pilot || !user" class="brand-mark"
+        ><span v-if="studentMode || !user" class="brand-mark"
           ><AppIcon name="meal" /></span
         >校园食堂 <span>学生订餐</span></a
       >
       <div v-if="user" class="account">
-        <span v-if="pilot" class="avatar" aria-hidden="true">{{
+        <span v-if="studentMode" class="avatar" aria-hidden="true">{{
           (user.name || "同学").slice(-2)
         }}</span>
         <span>{{ user.name || user.phone }}</span
@@ -421,7 +431,7 @@ onUnmounted(() => {
         </button>
       </div>
       <span v-else class="tag">Web · 到店自取</span>
-    </header>
+    </component>
     <div v-if="error && user" role="alert" class="notice error">
       {{ error }} <span>如刚才操作超时，请刷新订单确认结果。</span>
     </div>
@@ -597,18 +607,20 @@ onUnmounted(() => {
     </main>
     <template v-else>
       <button
-        v-if="pilot && navOpen"
+        v-if="studentMode && navOpen"
         class="nav-dismiss"
         aria-label="关闭导航"
         @click="closeNavigation"
       ></button>
-      <nav
+      <StudentGlassPanel
+        as="nav"
+        material="shell"
         id="student-navigation"
         ref="navigation"
         class="tabs glass-surface"
         aria-label="学生功能"
       >
-        <p v-if="pilot" class="nav-caption">我的食堂</p>
+        <p v-if="studentMode" class="nav-caption">我的食堂</p>
         <button
           v-for="item in [
             { id: 'menu', name: '选餐' },
@@ -621,17 +633,17 @@ onUnmounted(() => {
           :disabled="busy"
           @click="navigate(item.id)"
         >
-          <AppIcon v-if="pilot" :name="item.id" />{{ item.name }}</button
+          <AppIcon v-if="studentMode" :name="item.id" />{{ item.name }}</button
         ><span class="wallet-summary"
-          ><AppIcon v-if="pilot" name="wallet" />钱包
+          ><AppIcon v-if="studentMode" name="wallet" />钱包
           <strong>¥{{ yuan(balance) }}</strong
-          ><small v-if="pilot">在钱包页查看余额与流水</small></span
+          ><small v-if="studentMode">在钱包页查看余额与流水</small></span
         >
-      </nav>
+      </StudentGlassPanel>
       <main
         v-if="tab === 'menu'"
         id="student-menu"
-        class="menu-main"
+        class="menu-main student-main"
         tabindex="-1"
         :aria-busy="busy"
       >
@@ -645,7 +657,13 @@ onUnmounted(() => {
         </section>
         <div class="order-layout">
           <section>
-            <div class="filters" role="group" aria-label="餐品筛选">
+            <StudentGlassPanel
+              as="div"
+              material="toolbar"
+              class="filters"
+              role="group"
+              aria-label="餐品筛选"
+            >
               <label
                 >食堂<select
                   aria-label="食堂"
@@ -682,7 +700,7 @@ onUnmounted(() => {
               >
                 重置
               </button>
-            </div>
+            </StudentGlassPanel>
             <div class="menu-section-title">
               <div>
                 <p class="section-kicker">当前窗口</p>
@@ -721,7 +739,9 @@ onUnmounted(() => {
               </button>
             </div>
             <div class="food-grid">
-              <article
+              <StudentGlassPanel
+                as="article"
+                material="content"
                 v-for="food in foods"
                 :key="food.kind + food.id"
                 class="food panel"
@@ -789,11 +809,13 @@ onUnmounted(() => {
                     </button>
                   </div>
                 </div>
-              </article>
+              </StudentGlassPanel>
             </div>
           </section>
           <ResponsiveBasket ref="basketSurface" :empty="!cart.length">
-            <aside
+            <StudentGlassPanel
+              as="aside"
+              material="raised"
               ref="basket"
               class="panel basket"
               :class="{ 'is-empty': !cart.length }"
@@ -866,11 +888,15 @@ onUnmounted(() => {
                   {{ busy ? "处理中…" : "提交订单" }}<AppIcon name="arrow" />
                 </button>
               </template>
-            </aside>
+            </StudentGlassPanel>
           </ResponsiveBasket>
         </div>
       </main>
-      <main v-else-if="tab === 'orders'">
+      <main
+        v-else-if="tab === 'orders'"
+        class="student-main orders-main"
+        :aria-busy="busy"
+      >
         <div class="heading section-title">
           <div>
             <p class="eyebrow">从下单到取餐</p>
@@ -880,10 +906,19 @@ onUnmounted(() => {
         </div>
         <div class="order-layout">
           <section>
-            <p v-if="!orders.length" class="empty panel">
-              还没有订单，去选一份喜欢的餐吧。
-            </p>
-            <article
+            <StudentGlassPanel
+              v-if="!orders.length"
+              material="content"
+              class="empty order-empty"
+            >
+              <span class="empty-emblem"><AppIcon name="orders" /></span>
+              <h2>还没有订单</h2>
+              <p>还没有订单，去选一份喜欢的餐吧。</p>
+              <button @click="navigate('menu')">去选餐</button>
+            </StudentGlassPanel>
+            <StudentGlassPanel
+              as="article"
+              material="content"
               v-for="order in orders"
               :key="order.id"
               :data-order-id="order.id"
@@ -926,7 +961,7 @@ onUnmounted(() => {
                   </button>
                 </div>
               </div>
-            </article>
+            </StudentGlassPanel>
             <div class="pagination">
               <button
                 :disabled="busy || page <= 1"
@@ -948,7 +983,11 @@ onUnmounted(() => {
               </button>
             </div>
           </section>
-          <aside class="panel order-detail">
+          <StudentGlassPanel
+            as="aside"
+            material="raised"
+            class="panel order-detail"
+          >
             <template v-if="detail"
               ><h2>订单进度</h2>
               <ol class="progress" v-if="detail.status !== 6">
@@ -984,62 +1023,88 @@ onUnmounted(() => {
                 订单页每 10 秒更新一次，也可以手动刷新。
               </p></template
             >
-            <p v-else class="empty">选择一笔订单，查看进度和取餐信息。</p>
-          </aside>
+            <div v-else class="empty detail-empty">
+              <AppIcon name="orders" />
+              <p>选择一笔订单，查看进度和取餐信息。</p>
+            </div>
+          </StudentGlassPanel>
         </div>
       </main>
-      <main v-else>
+      <main v-else class="student-main wallet-main" :aria-busy="busy">
         <div class="heading">
-          <p class="eyebrow">每笔收支，都有记录</p>
-          <h1>我的钱包</h1>
-        </div>
-        <section class="balance-card">
-          <span>当前余额（元）</span><strong>¥{{ yuan(balance) }}</strong>
-          <p>余额不足时请联系管理员。当前系统不提供在线充值。</p>
+          <div>
+            <p class="eyebrow">CAMPUS WALLET <span>每笔收支，都有记录</span></p>
+            <h1>我的钱包</h1>
+            <p class="muted">查看当前余额与真实交易明细。</p>
+          </div>
           <button :disabled="busy" @click="run(loadWallet)">刷新余额</button>
-        </section>
-        <section class="panel ledger">
-          <h2>钱包明细</h2>
-          <p v-if="!records.length" class="empty">暂无收支记录</p>
-          <div v-for="record in records" :key="record.id" class="ledger-row">
-            <div>
-              <strong>{{ record.description }}</strong>
-              <p class="small muted">
-                {{ record.create_time
-                }}<span v-if="record.order_id">
-                  · 订单 {{ record.order_id }}</span
+        </div>
+        <div class="wallet-layout">
+          <StudentGlassPanel
+            as="section"
+            material="balance"
+            class="balance-card"
+          >
+            <span>当前余额（元）</span><strong>¥{{ yuan(balance) }}</strong>
+            <p>余额不足时请联系管理员。当前系统不提供在线充值。</p>
+          </StudentGlassPanel>
+          <StudentGlassPanel
+            as="section"
+            material="content"
+            class="panel ledger"
+          >
+            <div class="ledger-heading">
+              <h2>钱包明细</h2>
+              <span>本页 {{ records.length }} 条记录</span>
+            </div>
+            <p v-if="!records.length" class="empty">暂无收支记录</p>
+            <div
+              v-for="record in records"
+              :key="record.id"
+              class="ledger-row"
+              :class="{ income: Number(record.amount) > 0 }"
+            >
+              <div>
+                <strong>{{ record.description }}</strong>
+                <p class="small muted">
+                  {{ record.create_time
+                  }}<span v-if="record.order_id">
+                    · 订单 {{ record.order_id }}</span
+                  >
+                </p>
+              </div>
+              <div>
+                <strong
+                  >{{ Number(record.amount) > 0 ? "+" : ""
+                  }}{{ yuan(record.amount) }}</strong
                 >
-              </p>
+                <p class="small muted">
+                  余额 ¥{{ yuan(record.balance_after) }}
+                </p>
+              </div>
             </div>
-            <div>
-              <strong
-                >{{ Number(record.amount) > 0 ? "+" : ""
-                }}{{ yuan(record.amount) }}</strong
+            <div class="pagination">
+              <button
+                :disabled="busy || recordPage <= 1"
+                @click="
+                  recordPage--;
+                  run(loadWallet);
+                "
               >
-              <p class="small muted">余额 ¥{{ yuan(record.balance_after) }}</p>
+                上一页</button
+              ><span>第 {{ recordPage }} 页</span
+              ><button
+                :disabled="busy || records.length < 50"
+                @click="
+                  recordPage++;
+                  run(loadWallet);
+                "
+              >
+                下一页
+              </button>
             </div>
-          </div>
-          <div class="pagination">
-            <button
-              :disabled="busy || recordPage <= 1"
-              @click="
-                recordPage--;
-                run(loadWallet);
-              "
-            >
-              上一页</button
-            ><span>第 {{ recordPage }} 页</span
-            ><button
-              :disabled="busy || records.length < 50"
-              @click="
-                recordPage++;
-                run(loadWallet);
-              "
-            >
-              下一页
-            </button>
-          </div>
-        </section>
+          </StudentGlassPanel>
+        </div>
       </main>
     </template>
     <button
@@ -1053,6 +1118,10 @@ onUnmounted(() => {
       ><AppIcon name="arrow" />
     </button>
     <GlassConfirm v-if="pilot" ref="clearConfirmation" />
-    <footer>校园食堂订餐系统 · 学生 Web 端 · 到店自取</footer>
+    <footer>
+      <span class="footer-caption"
+        >校园食堂订餐系统 · 学生 Web 端 · 到店自取</span
+      >
+    </footer>
   </div>
 </template>

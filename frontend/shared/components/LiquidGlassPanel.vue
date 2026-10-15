@@ -1,7 +1,10 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 
-defineProps({ as: { type: String, default: "div" } });
+const props = defineProps({
+  as: { type: String, default: "div" },
+  tilt: { type: Boolean, default: true },
+});
 const panel = ref(null),
   editing = ref(false),
   active = ref(false);
@@ -67,8 +70,8 @@ function track(event) {
   target = {
     x,
     y,
-    rx: editing.value ? 0 : (0.5 - y) * 3,
-    ry: editing.value ? 0 : (x - 0.5) * 3,
+    rx: editing.value || !props.tilt ? 0 : (0.5 - y) * 3,
+    ry: editing.value || !props.tilt ? 0 : (x - 0.5) * 3,
   };
   schedule();
 }
@@ -119,6 +122,11 @@ onUnmounted(() => {
   window.removeEventListener("blur", reset);
   window.removeEventListener("resize", reset);
 });
+defineExpose({
+  get element() {
+    return panel.value;
+  },
+});
 </script>
 
 <template>
@@ -128,6 +136,7 @@ onUnmounted(() => {
     class="liquid-glass-panel"
     :data-glass-active="active"
     :data-glass-editing="editing"
+    :data-glass-tilt="tilt"
     @pointerenter="track"
     @pointermove="track"
     @pointerleave="reset"
@@ -178,6 +187,9 @@ onUnmounted(() => {
 }
 .liquid-glass-panel[data-glass-editing="true"] {
   transform: perspective(1100px) rotateX(0deg) rotateY(0deg);
+}
+.liquid-glass-panel[data-glass-tilt="false"] {
+  transform: none;
 }
 @supports (
   (backdrop-filter: blur(28px)) or (-webkit-backdrop-filter: blur(28px))

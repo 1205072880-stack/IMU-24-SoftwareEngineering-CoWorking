@@ -50,16 +50,6 @@
                 <el-icon><Bottom /></el-icon> 批量下架
               </el-button>
             </el-button-group>
-            <el-popconfirm
-              title="确认删除选中的菜品吗？"
-              @confirm="handleBatchDelete"
-            >
-              <template #reference>
-                <el-button type="danger" plain size="small" style="margin-left: 12px;">
-                  <el-icon><Delete /></el-icon> 批量删除
-                </el-button>
-              </template>
-            </el-popconfirm>
           </div>
         </div>
       </transition>
@@ -115,14 +105,6 @@
         <el-table-column label="操作" width="180" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-popconfirm
-              title="确认删除该菜品吗？"
-              @confirm="handleDelete(row)"
-            >
-              <template #reference>
-                <el-button link type="danger">删除</el-button>
-              </template>
-            </el-popconfirm>
           </template>
         </el-table-column>
       </el-table>
@@ -255,6 +237,7 @@ const formData = reactive({
   price: 0,
   image: '',
   description: '',
+  flavors: [],
   status: 1
 })
 
@@ -267,7 +250,7 @@ const formRules = {
   ],
   categoryId: [{ required: true, message: '请选择菜品分类', trigger: 'change' }],
   price: [{ required: true, message: '请输入菜品价格', trigger: 'blur' }],
-  image: [{ required: true, message: '请上传菜品图片', trigger: 'change' }]
+
 }
 
 // 获取分类列表
@@ -353,7 +336,8 @@ const handleEdit = async (row) => {
         price: res.data.price / 100, // 分转元
         image: res.data.image,
         description: res.data.description,
-        status: res.data.status
+        status: res.data.status,
+        flavors: res.data.flavors || []
       })
       dialogVisible.value = true
     }
@@ -536,6 +520,7 @@ const resetForm = () => {
     price: 0,
     image: '',
     description: '',
+    flavors: [],
     status: 1
   })
   formRef.value?.clearValidate()

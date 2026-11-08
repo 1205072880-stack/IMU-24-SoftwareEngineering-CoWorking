@@ -60,7 +60,7 @@ export function changeCanteenStatus(status, ids) {
   return request({
     url: `/canteen/status/${status}`,
     method: 'post',
-    params: { ids }
+    params: { ids: ids.map(String).join(',') }
   })
 }
 

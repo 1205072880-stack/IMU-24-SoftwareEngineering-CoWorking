@@ -105,6 +105,8 @@ public class MerchantController {
             queryWrapper.eq(canteenId != null, Merchant::getCanteenId, canteenId);
             
             // 美食分类筛选
+            queryWrapper.and(q -> q.isNull(Merchant::getCanteenId).or()
+                    .inSql(Merchant::getCanteenId, "SELECT id FROM canteen WHERE status=1"));
             queryWrapper.eq(categoryId != null, Merchant::getFoodCategoryId, categoryId);
             
             // 状态筛选（默认只查营业中的）

@@ -25,7 +25,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper,Orders> implements
  @Autowired private JdbcTemplate jdbc;
  /** 第一步锁定购物车，第二步重新定价与验归属，第三步同事务保存订单明细。 */
  @Transactional
- public void submit(Orders input) {
+ public Orders submit(Orders input) {
   if(!BaseContext.isStudent()) throw new CustomException("仅学生可以下单");
   Long uid=BaseContext.getThreadLocal();User user=users.selectForUpdate(uid);
   if(user==null || !Integer.valueOf(1).equals(user.getStatus())) throw new CustomException("账户不可用");
@@ -81,6 +81,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper,Orders> implements
   if(!save(order) || !details.saveBatch(lines)) throw new CustomException("订单保存失败");
   if(order.getUserCouponId()!=null && jdbc.update("UPDATE user_coupon SET status=1,used_time=NOW(),order_id=? WHERE id=? AND status=0 AND user_id=?",order.getId(),order.getUserCouponId(),uid)!=1) throw new CustomException("优惠券状态已变化");
   carts.remove(filter);
+  return order;
  }
  /** 旧接口保留，但拒绝不受保护的通用状态修改；使用 WalletService.transition。 */
  public boolean updateOrderStatus(Long id,Integer status) { throw new CustomException("请使用受保护的订单状态服务"); }

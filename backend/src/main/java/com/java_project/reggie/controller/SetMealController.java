@@ -115,8 +115,17 @@ public class SetMealController {
 
     /*根据分类id查询套餐信息*/
     @GetMapping("/list")
-    public R<List<Setmeal>> list(Setmeal setmeal){
+    public R<List<Setmeal>> list(Setmeal setmeal, @RequestParam(required = false) Long merchantId){
         LambdaQueryWrapper<Setmeal> queryWrapper =new LambdaQueryWrapper<>();
+        // 套餐没有独立商家字段，归属由全部组成菜品确定；只展示该窗口可售的套餐。
+        if (merchantId != null) {
+            queryWrapper.inSql(Setmeal::getId,
+                "SELECT sd.setmeal_id FROM setmeal_dish sd LEFT JOIN dish d ON d.id=sd.dish_id " +
+                "GROUP BY sd.setmeal_id HAVING COUNT(*)=SUM(CASE WHEN d.merchant_id=" + merchantId +
+                " AND d.status=1 AND COALESCE(d.is_deleted,0)=0 THEN 1 ELSE 0 END)");
+            queryWrapper.eq(Setmeal::getStatus, 1);
+            queryWrapper.and(q -> q.isNull(Setmeal::getIsDeleted).or().eq(Setmeal::getIsDeleted, 0));
+        }
         queryWrapper.eq(setmeal.getCategoryId()!=null,Setmeal::getCategoryId,setmeal.getCategoryId());
         queryWrapper.eq(setmeal.getStatus()!=null,Setmeal::getStatus,setmeal.getStatus());
         queryWrapper.orderByDesc(Setmeal::getUpdateTime);

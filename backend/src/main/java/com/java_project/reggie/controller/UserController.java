@@ -137,7 +137,8 @@ public class UserController {
     public R<Page<User>> page(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer status) {
 
         log.info("分页查询用户: page={}, pageSize={}, keyword={}", page, pageSize, keyword);
 
@@ -146,10 +147,11 @@ public class UserController {
 
         // 按关键词搜索（手机号或昵称）
         if (!StringUtils.isEmpty(keyword)) {
-            queryWrapper.like(User::getName, keyword)
+            queryWrapper.and(q -> q.like(User::getName, keyword)
                     .or()
-                    .like(User::getPhone, keyword);
+                    .like(User::getPhone, keyword));
         }
+        queryWrapper.eq(status != null, User::getStatus, status);
 
         // 按创建时间倒序
         queryWrapper.orderByDesc(User::getCreateTime);
@@ -185,8 +187,9 @@ public class UserController {
             return R.error("用户不存在");
         }
 
-        user.setStatus(status);
-        userService.updateById(user);
+        if (status != 0 && status != 1) return R.error("账号状态无效");
+        userService.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
+                .eq("id", id).set("status", status));
 
         return R.success(status == 1 ? "用户已解冻" : "用户已冻结");
     }

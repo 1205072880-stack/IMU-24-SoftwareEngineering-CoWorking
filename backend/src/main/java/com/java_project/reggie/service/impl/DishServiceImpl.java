@@ -71,6 +71,7 @@ public class DishServiceImpl extends ServiceImpl<DishMapper, Dish> implements Di
 
     /*更新菜品信息*/
     @Override
+    @Transactional
     public void updateWithFlavor(DishDto dishDto) {
         //更新dish表
         this.updateById(dishDto);

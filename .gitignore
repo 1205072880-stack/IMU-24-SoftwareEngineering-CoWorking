@@ -184,6 +184,7 @@ uploads/
 !frontend/admin/package-lock.json
 !frontend/merchant/package-lock.json
 frontend/merchant/dist/
+frontend/student/dist/
 __pycache__/
 *.pyc
 # Runtime and build logs remain excluded from public commits.

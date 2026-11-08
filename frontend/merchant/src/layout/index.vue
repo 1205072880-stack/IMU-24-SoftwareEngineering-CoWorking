@@ -18,101 +18,11 @@
           active-text-color="#ffffff"
           router
         >
-          <el-menu-item index="/dashboard">
-            <el-icon><DataLine /></el-icon>
-            <span>数据概览</span>
-          </el-menu-item>
-          
-          <!-- 商家业务模块（仅商家可见） -->
-          <template v-if="isMerchant && !isAdmin">
-            <div class="menu-group-title">订单与菜品</div>
-            
-            <el-menu-item index="/order">
-              <el-icon><List /></el-icon>
-              <span>订单管理</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/food">
-              <el-icon><Food /></el-icon>
-              <span>菜品管理</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/category">
-              <el-icon><Menu /></el-icon>
-              <span>分类管理</span>
-            </el-menu-item>
-
-            <div class="menu-group-title">客户服务</div>
-            
-            <el-menu-item index="/review">
-              <el-icon><ChatDotRound /></el-icon>
-              <span>评价管理</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/message">
-              <el-icon><ChatLineRound /></el-icon>
-              <span>消息中心</span>
-            </el-menu-item>
-            
-            <div class="menu-group-title">店铺与设置</div>
-            
-            <el-menu-item index="/announcement">
-              <el-icon><BellFilled /></el-icon>
-              <span>公告管理</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/settings">
-              <el-icon><Setting /></el-icon>
-              <span>店铺设置</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/system">
-              <el-icon><Tools /></el-icon>
-              <span>系统设置</span>
-            </el-menu-item>
-          </template>
-
-          <!-- 管理员功能模块（仅管理员可见） -->
-          <template v-if="isAdmin">
-            <div class="menu-group-title">管理员功能</div>
-
-            <el-menu-item index="/user">
-              <el-icon><UserFilled /></el-icon>
-              <span>用户管理</span>
-            </el-menu-item>
-
-            <el-menu-item index="/merchant">
-              <el-icon><OfficeBuilding /></el-icon>
-              <span>商家管理</span>
-            </el-menu-item>
-
-            <el-menu-item index="/canteen">
-              <el-icon><Shop /></el-icon>
-              <span>食堂管理</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/announcement">
-              <el-icon><BellFilled /></el-icon>
-              <span>公告管理</span>
-            </el-menu-item>
-            
-            <el-menu-item index="/statistics">
-              <el-icon><DataAnalysis /></el-icon>
-              <span>数据统计</span>
-            </el-menu-item>
-
-            <div class="menu-group-title">系统管理</div>
-            
-            <el-menu-item index="/member">
-              <el-icon><User /></el-icon>
-              <span>员工管理</span>
-            </el-menu-item>
-
-            <el-menu-item index="/system">
-              <el-icon><Setting /></el-icon>
-              <span>系统设置</span>
-            </el-menu-item>
-          </template>
+          <el-menu-item index="/dashboard"><span>工作台</span></el-menu-item>
+          <el-menu-item index="/order"><span>订单管理</span></el-menu-item>
+          <el-menu-item index="/food"><span>菜品管理</span></el-menu-item>
+          <el-menu-item index="/category"><span>分类管理</span></el-menu-item>
+          <el-menu-item index="/settings"><span>店铺设置</span></el-menu-item>
         </el-menu>
       </el-aside>
 
@@ -131,7 +41,6 @@
                 </span>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="profile">个人中心</el-dropdown-item>
                     <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -167,18 +76,9 @@ const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => route.meta.title || '智慧食堂')
 const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
 
-// 判断用户角色
-// 商家端系统默认都是商家用户，除非明确标识为管理员
-const isAdmin = computed(() => {
-  // 只有username严格等于'admin'的才是管理员
-  const username = userInfo.username || ''
-  return username === 'admin'
-})
-
-const isMerchant = computed(() => {
-  // 非管理员的都是商家
-  return !isAdmin.value
-})
+// 使用登录接口返回的角色，接口权限由后端校验。
+const isAdmin = computed(() => userInfo.role === 'admin')
+const isMerchant = computed(() => userInfo.role === 'merchant')
 
 const handleCommand = async (command) => {
   if (command === 'logout') {

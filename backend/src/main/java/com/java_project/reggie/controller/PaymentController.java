@@ -38,7 +38,8 @@ public class PaymentController {
  }
  @PostMapping("/adjust")
  public R<Map<String,Object>> adjust(@RequestBody Map<String,Object> p) {
-  return R.success(wallet.adjust(id(p,"userId"),new BigDecimal(String.valueOf(p.get("balance"))),string(p,"requestId"),string(p,"reason")));
+  return R.success(wallet.adjust(id(p,"userId"),new BigDecimal(String.valueOf(p.get("balance"))),string(p,"requestId"),string(p,"reason"),
+      p.get("expectedBalance")==null?null:new BigDecimal(String.valueOf(p.get("expectedBalance")))));
  }
  @PostMapping("/refund/{id}")
  public R<Map<String,Object>> refund(@PathVariable Long id,@RequestBody Map<String,Object> p) { return R.success(wallet.refund(id,string(p,"reason"))); }

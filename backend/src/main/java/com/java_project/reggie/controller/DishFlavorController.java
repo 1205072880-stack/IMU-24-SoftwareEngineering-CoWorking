@@ -38,7 +38,7 @@ public class DishFlavorController {
 
     /*分页查询 - 支持商家数据隔离*/
     @GetMapping("/page")
-    public R<Page> page(int page, Integer pagesize, String name){
+    public R<Page> page(int page, Integer pagesize, String name, @RequestParam(name="categoryId", required=false) Long filterCategoryId){
         log.info("page:{} , pagesize:{}", page, pagesize);
         if (pagesize == null) {
             pagesize = 10; // 提供默认值
@@ -64,6 +64,7 @@ public class DishFlavorController {
         
         // 添加过滤条件
         queryWrapper.like(name != null, Dish::getName, name);
+        queryWrapper.eq(filterCategoryId != null, Dish::getCategoryId, filterCategoryId);
 
         // 添加排序条件
         queryWrapper.orderByDesc(Dish::getUpdateTime);

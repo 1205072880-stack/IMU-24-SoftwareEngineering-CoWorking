@@ -35,33 +35,7 @@
                 controls-position="right"
               />
               <span style="margin-left: 10px;">分钟</span>
-              <div class="form-tip">订单派送后多久自动完成</div>
-            </el-form-item>
-
-            <el-divider content-position="left">配送设置</el-divider>
-
-            <el-form-item label="配送费">
-              <el-input-number 
-                v-model="configForm.deliveryFee" 
-                :min="0" 
-                :max="20"
-                :precision="2"
-                :step="0.5"
-                controls-position="right"
-              />
-              <span style="margin-left: 10px;">元</span>
-            </el-form-item>
-
-            <el-form-item label="免配送费金额">
-              <el-input-number 
-                v-model="configForm.freeDeliveryAmount" 
-                :min="0" 
-                :max="100"
-                :precision="2"
-                controls-position="right"
-              />
-              <span style="margin-left: 10px;">元</span>
-              <div class="form-tip">订单金额达到此金额免配送费</div>
+              <div class="form-tip">订单待取餐后多久自动完成</div>
             </el-form-item>
 
             <el-divider content-position="left">其他设置</el-divider>
@@ -187,8 +161,6 @@ const configForm = reactive({
   autoAcceptOrder: false,
   orderTimeout: 30,
   autoCompleteTime: 60,
-  deliveryFee: 3,
-  freeDeliveryAmount: 30,
   pointsRatio: 5
 })
 
@@ -247,8 +219,6 @@ const handleResetConfig = () => {
     autoAcceptOrder: false,
     orderTimeout: 30,
     autoCompleteTime: 60,
-    deliveryFee: 3,
-    freeDeliveryAmount: 30,
     pointsRatio: 5
   })
   ElMessage.info('已重置为默认配置')

@@ -1,184 +1,92 @@
-# Online Catering System | 校园智慧餐饮系统
+# 校园订餐系统
 
-一个功能完善的校园智慧餐饮管理系统，支持在线点餐、AI智能推荐、优惠券管理、配送服务等功能。
+本项目的课程演示入口是 **Web 网页、到窗口自取**。学生可以注册、选餐、下单并使用本地钱包支付；商家处理接单、出餐和取餐；管理员管理用户、钱包、食堂与订单。钱包是课程演示余额，不接入真实支付。`frontend/user` 是保留的历史小程序代码，本机运行当前系统不需要微信开发者工具。
 
-## 技术栈
+| 页面 | 本机地址 | 源码 |
+| --- | --- | --- |
+| 学生端 | http://127.0.0.1:3002 | `frontend/student` |
+| 商家端 | http://127.0.0.1:3001 | `frontend/merchant` |
+| 管理端 | http://127.0.0.1:3000 | `frontend/admin` |
 
-### 后端技术
+前端使用 Vue 3 和 Vite；后端使用 Java 8、Spring Boot 2.4 和 Maven；数据库使用 MySQL 8。以下步骤适用于 **Windows PowerShell**，所有命令都在项目根目录执行。
 
-| 技术 | 版本 | 说明 |
-|------|------|------|
-| Java | 8+ | 开发语言 |
-| Spring Boot | 2.4.5 | 后端框架 |
-| MyBatis Plus | 3.4.2 | ORM框架 |
-| MySQL | 5.7+ | 数据库 |
-| Druid | 1.1.23 | 数据库连接池 |
-| Lombok | 1.18.20 | 简化Java代码 |
-| FastJSON | 1.2.76 | JSON解析 |
-| JWT | - | 用户认证 |
+## 1. 安装环境并下载代码
 
-### 前端技术
+安装 Git、JDK 8、Maven 3.6+、MySQL 8、Python 3 和 Node.js 22.12+（或兼容 Vite 8 的更新版本）。确保 `git`、`mvn.cmd`、`mysql.exe`、`python`、`node` 和 `npm.cmd` 在 PATH 中，`JAVA_HOME` 指向 **JDK 8 安装目录**，而不是 `bin` 目录。
 
-#### 小程序端 (用户端)
-- **框架**：微信小程序原生框架
-- **语言**：JavaScript
-- **样式**：WXSS (CSS扩展)
-- **UI设计**：Premium Vibrant 配色方案
-
-#### 管理后台 (管理端 + 商家端)
-- **框架**：Vue 3
-- **UI组件库**：Element Plus
-- **构建工具**：Vite
-- **HTTP客户端**：Axios
-
----
-
-## 主要功能
-
-### 前端功能
-
-#### 微信小程序 (用户端)
-- **首页**：轮播图、系统公告、今日推荐、AI智能推荐入口、食堂列表
-- **菜品浏览**：分类筛选、菜品详情、口味选择
-- **购物车**：批量管理、结算
-- **订单管理**：下单、支付、查看订单状态 (待付款/制作中/配送中/已完成)
-- **AI智能推荐**：基于用户历史订单和浏览行为的个性化推荐
-- **优惠券系统**：领取优惠券、使用优惠券
-- **地址管理**：多地址管理、默认地址设置
-- **个人中心**：钱包余额、充值、意见反馈、设置
-
-#### 管理后台 (管理端)
-- **员工管理**：员工账号管理、权限控制
-- **食堂管理**：食堂信息维护、状态管理
-- **商家管理**：商家入驻审核、商家信息管理
-- **用户管理**：用户账号管理、状态控制
-- **公告管理**：系统公告发布、优先级管理
-- **数据统计**：平台整体运营数据统计
-
-#### 商家后台 (商家端)
-- **菜品管理**：菜品的增删改查、口味配置、上下架
-- **分类管理**：菜品分类、套餐分类
-- **订单管理**：订单查看、接单/拒单、状态更新、配送管理
-- **评价管理**：查看用户评价、回复评价
-- **消息中心**：与用户实时沟通
-- **店铺设置**：店铺信息维护、营业状态设置
-
-### 后端功能
-
-- **用户系统**：手机号登录、JWT认证、Session管理
-- **菜品系统**：菜品CRUD、分类管理、口味管理
-- **订单系统**：订单创建、状态流转、配送方式选择
-- **支付系统**：钱包支付、余额管理
-- **优惠券系统**：优惠券发放、核销
-- **推荐算法**：
-  - 基于协同过滤的个性化推荐
-  - 基于内容的推荐 (分类偏好)
-  - 热度推荐 (销量、评分)
-  - 时间衰减算法
-- **AI推荐**：集成AI大模型，智能对话推荐菜品
-- **公告系统**：系统公告发布、优先级管理
-
----
-
-## 项目结构
-
-```
-Online-Catering-System/
-├── backend/                    # 后端项目
-│   ├── src/
-│   │   └── main/
-│   │       ├── java/
-│   │       │   └── com/java_project/reggie/
-│   │       │       ├── common/        # 公共类
-│   │       │       ├── config/        # 配置类
-│   │       │       ├── controller/    # 控制器层
-│   │       │       ├── dto/           # 数据传输对象
-│   │       │       ├── entity/        # 实体类
-│   │       │       ├── filter/        # 过滤器
-│   │       │       ├── mapper/        # MyBatis映射器
-│   │       │       ├── service/       # 业务逻辑层
-│   │       │       └── utils/         # 工具类
-│   │       └── resources/
-│   │           ├── application.yml    # 配置文件
-│   │           └── food_img/          # 菜品图片
-│   ├── db.sql                         # 初始数据库脚本
-│   └── pom.xml                        # Maven配置
-│
-├── frontend/
-│   ├── admin/                         # 管理端后台 (Vue3)
-│   ├── merchant/                      # 商家端后台 (Vue3)
-│   └── user/                          # 用户端小程序
-│
-└── README.md                          # 项目说明文档
+```powershell
+git clone https://github.com/1205072880-stack/IMU-24-SoftwareEngineering-CoWorking.git
+cd IMU-24-SoftwareEngineering-CoWorking
+java -version
+mvn.cmd -version
+mysql.exe --version
+python --version
+node --version
+npm.cmd --version
 ```
 
----
+后端构建时如果 `mvn.cmd -version` 显示的 Java 版本不是 8，请先修正 `JAVA_HOME`，并重新打开 PowerShell。启动脚本也会从 `$env:JAVA_HOME\bin\java.exe` 运行后端。
 
-## 数据库说明
+## 2. 配置本机参数并初始化独立数据库
 
-项目包含以下主要数据表：
+先启动本机 MySQL 服务。在项目根目录运行下面的 PowerShell 命令，输入本机 MySQL root 密码。配置只保存在被 Git 忽略的 `.local/runtime.json` 中；不要上传或转发它。数据库名形如 `campus_repair_20261108`，与已有的 `reggie` 库分开。
 
-- `employee`: 员工表
-- `user`: 用户表
-- `category`: 分类表
-- `dish`: 菜品表
-- `dish_flavor`: 菜品口味表
-- `setmeal`: 套餐表
-- `setmeal_dish`: 套餐菜品关系表
-- `orders`: 订单表
-- `order_detail`: 订单明细表
-- `shopping_cart`: 购物车表
-- `address_book`: 地址簿
-- `canteen`: 食堂表
-- `merchant`: 商家表
-- `merchant_announcement`: 商家公告表
-- `review`: 评价表
-- `coupon`: 优惠券表
-- `user_coupon`: 用户优惠券关联表
-
----
-
-## 开发文档
-
-- API接口文档详见 `frontend/admin/API使用文档.md` 和 `frontend/merchant/API使用文档.md`
-- 数据库设计文档详见 `backend/db.sql`
-
----
-
-## Docker 部署指南
-
-为了方便快速部署和重启项目，本项目已配置了完整的 Docker 环境（包含前后端及所需环境）。你可以使用以下命令进行管理：
-
-### 1. 一键启动所有服务 (后台运行)
-```bash
-docker-compose up -d
-```
-*此命令会自动拉取所需镜像、构建项目并按顺序启动所有容器。重启服务器后，直接在项目根目录执行此命令即可恢复整个项目。*
-
-### 2. 重新构建并启动 (当代码有更新时)
-```bash
-docker-compose up -d --build
+```powershell
+New-Item -ItemType Directory -Force .local | Out-Null
+$dbPassword = Read-Host '请输入本机 MySQL root 密码'
+$config = @{
+  database = ('campus_repair_' + (Get-Date -Format 'yyyyMMdd'))
+  username = 'root'
+  password = $dbPassword
+  jwtSecret = ([guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N'))
+  mysqlExecutable = (Get-Command mysql.exe).Source
+} | ConvertTo-Json
+[System.IO.File]::WriteAllText(
+  (Join-Path (Resolve-Path .local).Path 'runtime.json'),
+  $config,
+  (New-Object System.Text.UTF8Encoding($false))
+)
+Remove-Variable dbPassword, config
+python scripts/prepare-local-db.py
 ```
 
-### 3. 查看服务运行状态
-```bash
-docker-compose ps
+数据库脚本会把 `backend/sql/reggie.sql` 导入到**尚不存在的独立测试库**，再应用 `V2__security_wallet.sql`。重复执行时会检查迁移标记，不会重建已有测试库。如果提示目标库已经存在却没有标记，请先核对库名，不要直接清库或重新导入。脚本连接本机 `127.0.0.1:3306`；三个前端通过 Vite 代理访问本机 `8080` 后端。
+
+## 3. 安装依赖并构建
+
+```powershell
+npm.cmd --prefix frontend/student ci
+npm.cmd --prefix frontend/merchant ci
+npm.cmd --prefix frontend/admin ci
+mvn.cmd -f backend/pom.xml clean verify
 ```
 
-### 4. 查看服务日志
-```bash
-# 查看所有服务实时日志
-docker-compose logs -f
+第一次安装需要网络下载依赖。`verify` 会运行后端测试并生成 `backend/target/reggie-1.0-SNAPSHOT.jar`。三个前端启动时由 Vite 提供开发页面；如需检查生产构建，可分别运行 `npm.cmd --prefix frontend/student run build`、`npm.cmd --prefix frontend/merchant run build`、`npm.cmd --prefix frontend/admin run build`。
 
-# 查看某个特定服务的日志（例如后端）
-docker-compose logs -f backend
+## 4. 启动并生成本机演示账号
+
+```powershell
+.\start-local.bat
+python scripts/prepare-defense-demo.py
 ```
 
-### 5. 停止并移除容器
-```bash
-# 停止运行
-docker-compose down
+先等待启动脚本提示三个 Web 页面和后端已经就绪，再运行第二条命令。演示脚本只向当前独立测试库追加一组食堂、窗口、餐品和账号，并通过管理员接口初始化演示钱包余额；重复运行会复用本机清单。管理员、商家、学生的随机账号和密码保存在 **`.local/答辩演示账号.md`**，不会上传 GitHub。请按上表地址在本机浏览器打开并登录，也可以在学生端自行注册手机号和密码。新注册学生的初始钱包余额为 0，可由演示管理员在用户管理页调整。
 
-# 停止并移除所有相关的数据卷(警告：会清空数据库数据！)
-docker-compose down -v
+停止本项目启动的进程：
+
+```powershell
+.\stop-local.bat
 ```
+
+启动脚本检查端口 `8080`、`3000`、`3001`、`3002`，不会停止其他程序。如果提示端口占用，先确认是否已启动本项目；启动失败时查看 `.local/logs/`。后端代码更新后，先运行 `stop-local.bat`，重新执行 `mvn.cmd -f backend/pom.xml clean verify`，再启动。前端依赖更新后重新执行对应目录的 `npm.cmd --prefix ... ci`。
+
+这些 `127.0.0.1` 地址仅供运行项目的**那台电脑**访问。把代码上传 GitHub 只是共享源码，不会自动部署网站或共享本机数据库。
+
+## 开发资料
+
+- [学生端功能与操作](docs/student-web.md)
+- [学生端视觉实现](docs/student-glass/README.md)
+- [管理端与商家端页面验收](docs/staff-page-audit.md)
+- [答辩演示指南](答辩演示指南.md)
+
+仓库中的 `backend/sql/reggie.sql` 是历史演示数据快照，包含示例账号、手机号和地址；公开仓库不适合存放真实个人信息或真实密码。请勿把 `.local/`、环境变量文件、令牌、数据库备份和用户真实数据提交到 Git。

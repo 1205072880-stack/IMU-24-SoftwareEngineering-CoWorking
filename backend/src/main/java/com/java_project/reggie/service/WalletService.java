@@ -87,7 +87,7 @@ public class WalletService {
  }
  /** 管理员用请求编号调整余额；重试同一编号不会重复覆盖后续消费。 */
  @Transactional
- public Map<String,Object> adjust(Long userId,BigDecimal target,String requestId,String reason) {
+ public Map<String,Object> adjust(Long userId,BigDecimal target,String requestId,String reason,BigDecimal expectedBalance) {
   if(!auth.isAdmin()) throw new CustomException("仅管理员可以调整余额");
   if(target==null || target.signum()<0 || target.compareTo(new BigDecimal("99999999.99"))>0 || target.scale()>2) throw new CustomException("余额金额无效");
   if(requestId==null || !requestId.matches("[A-Za-z0-9_-]{8,64}") || reason==null || reason.trim().isEmpty() || reason.length()>150) throw new CustomException("需要8至64位请求编号和调整原因");
@@ -99,7 +99,8 @@ public class WalletService {
    if(!userId.toString().equals(row.get("user_id").toString()) || target.compareTo((BigDecimal)row.get("balance_after"))!=0 || !reason.equals(row.get("description"))) throw new CustomException("请求编号已用于不同的调整");
    return result(null,null,(BigDecimal)row.get("balance_after"));
   }
-  BigDecimal after=target.setScale(2);
+   if(expectedBalance!=null && u.getBalance().compareTo(expectedBalance)!=0) throw new CustomException("余额已发生变化，请刷新钱包后重新确认调整");
+   BigDecimal after=target.setScale(2);
   writeBalance(userId,after); ledger(u,after,after.subtract(u.getBalance()),4,null,reason,key);
   return result(null,null,after);
  }

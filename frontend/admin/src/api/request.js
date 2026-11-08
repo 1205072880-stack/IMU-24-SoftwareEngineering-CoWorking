@@ -6,6 +6,18 @@ const service = axios.create({
   timeout: 10000
 })
 
+let redirecting = false
+function requireLogin(error) {
+  error.authExpired = true
+  localStorage.removeItem('userInfo')
+  if (!redirecting && window.location.pathname !== '/login') {
+    redirecting = true
+    const returnTo = window.location.pathname + window.location.search + window.location.hash
+    window.location.replace('/login?redirect=' + encodeURIComponent(returnTo))
+  }
+  return Promise.reject(error)
+}
+
 // Request Interceptor
 service.interceptors.request.use(
   config => {
@@ -27,14 +39,15 @@ service.interceptors.response.use(
     // Assuming backend returns code 0 or 1. 
     // Backend: code 1 is success, 0 is error
     if (res.code === 0 && res.msg === 'NOTLOGIN') {
-      localStorage.removeItem('userInfo')
-      window.location.href = '/login'
-      return Promise.reject(new Error('Not Login'))
+      return requireLogin(new Error('登录已失效，请重新登录'))
     }
     return res
   },
   error => {
-    console.log('err' + error)
+    if (error.response?.status === 401) {
+      error.message = '登录已失效，请重新登录'
+      return requireLogin(error)
+    }
     let { message } = error;
     if (message == "Network Error") {
       message = "后端接口连接异常";
@@ -43,8 +56,9 @@ service.interceptors.response.use(
       message = "系统接口请求超时";
     }
     else if (message.includes("Request failed with status code")) {
-      message = "系统接口" + message.substr(message.length - 3) + "异常";
+      message = error.response?.data?.msg || '请求失败，请稍后重试';
     }
+    error.message = message
     ElMessage({
       message: message,
       type: 'error',

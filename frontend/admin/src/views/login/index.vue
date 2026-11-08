@@ -8,9 +8,9 @@
           <h1>智慧食堂</h1>
           <p class="subtitle">Smart Campus Dining System</p>
           <ul class="features">
-            <li><el-icon><DataAnalysis /></el-icon> 数据可视化看板</li>
-            <li><el-icon><Food /></el-icon> 菜品智能管理</li>
-            <li><el-icon><List /></el-icon> 订单实时监控</li>
+            <li><el-icon><DataAnalysis /></el-icon> 学生钱包管理</li>
+            <li><el-icon><Food /></el-icon> 校园食堂管理</li>
+            <li><el-icon><List /></el-icon> 真实订单查询</li>
           </ul>
         </div>
       </div>
@@ -48,28 +48,6 @@
               </el-button>
             </el-form-item>
           </el-form>
-
-          <div class="quick-login">
-            <div class="divider">
-              <span>快速登录 (演示用)</span>
-            </div>
-            <div class="account-tags">
-              <el-tag 
-                v-for="(account, index) in quickAccounts" 
-                :key="index"
-                effect="plain"
-                class="account-tag"
-                @click="fillAccount(account)"
-              >
-                {{ account.label }}
-              </el-tag>
-            </div>
-          </div>
-
-          <div class="merchant-link" style="margin-top: 20px; text-align: center;">
-            <el-divider />
-            <p><a @click="router.push('/merchant-login')" style="color: #409eff; text-decoration: none;">商家登录入口 →</a></p>
-          </div>
         </LiquidGlassPanel>
       </div>
     </div>
@@ -122,9 +100,16 @@ const handleLogin = async () => {
       try {
         const res = await loginApi(loginForm)
         if (res.code === 1) {
+          if (res.data.role !== 'admin') {
+            ElMessage.error('请使用管理员账号登录此入口')
+            localStorage.removeItem('userInfo')
+            return
+          }
           ElMessage.success('登录成功')
           localStorage.setItem('userInfo', JSON.stringify(res.data))
-          router.push('/')
+          const target = router.currentRoute.value.query.redirect
+          const safeTarget = typeof target === 'string' && target.startsWith('/') && !target.startsWith('//') && !target.includes('\\') && !target.startsWith('/login')
+          router.replace(safeTarget ? target : '/')
         } else {
           ElMessage.error(res.msg || '登录失败')
         }

@@ -8,7 +8,7 @@
           <h1>商家管理后台</h1>
           <p class="subtitle">Merchant Management System</p>
           <ul class="features">
-            <li><el-icon><DataAnalysis /></el-icon> 数据可视化看板</li>
+            <li><el-icon><DataAnalysis /></el-icon> 窗口自取出餐</li>
             <li><el-icon><Food /></el-icon> 菜品智能管理</li>
             <li><el-icon><List /></el-icon> 订单实时监控</li>
           </ul>
@@ -48,28 +48,6 @@
               </el-button>
             </el-form-item>
           </el-form>
-
-          <div class="quick-login">
-            <div class="divider">
-              <span>快速登录 (演示用)</span>
-            </div>
-            <div class="account-tags">
-              <el-tag 
-                v-for="(account, index) in quickAccounts" 
-                :key="index"
-                effect="plain"
-                class="account-tag"
-                @click="fillAccount(account)"
-              >
-                {{ account.label }}
-              </el-tag>
-            </div>
-          </div>
-
-          <div class="register-link">
-            <el-divider />
-            <p>还没有账号？ <a @click="router.push('/merchant-register')">商家入驻申请</a></p>
-          </div>
         </LiquidGlassPanel>
       </div>
     </div>
@@ -121,9 +99,15 @@ const handleLogin = async () => {
       try {
         const res = await loginApi(loginForm)
         if (res.code === 1) {
+          if (res.data.role !== 'merchant') {
+            ElMessage.error('请使用商家账号登录此入口')
+            localStorage.removeItem('userInfo')
+            return
+          }
           ElMessage.success('登录成功')
           localStorage.setItem('userInfo', JSON.stringify(res.data))
-          router.push('/')
+          const target = router.currentRoute.value.query.redirect
+          router.replace(typeof target === 'string' && /^\/(order|food|category|settings|dashboard)(\?|$)/.test(target) ? target : '/')
         } else {
           ElMessage.error(res.msg || '登录失败')
         }

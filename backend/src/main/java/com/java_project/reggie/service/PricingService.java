@@ -13,8 +13,9 @@ public class PricingService {
  private final SetMealMapper setmeals;
  private final SetMealDishMapper components;
  private final MerchantService merchants;
- public PricingService(DishMapper dishes,SetMealMapper setmeals,SetMealDishMapper components,MerchantService merchants) {
-  this.dishes=dishes;this.setmeals=setmeals;this.components=components;this.merchants=merchants;
+ private final CanteenService canteens;
+ public PricingService(DishMapper dishes,SetMealMapper setmeals,SetMealDishMapper components,MerchantService merchants,CanteenService canteens) {
+  this.dishes=dishes;this.setmeals=setmeals;this.components=components;this.merchants=merchants;this.canteens=canteens;
  }
  /** 第一步校验商品类型；第二步查询现价；第三步生成仅含可信字段的快照。 */
  public ShoppingCart quote(ShoppingCart input) {
@@ -42,6 +43,10 @@ public class PricingService {
   }
   Merchant m=merchantId==null?null:merchants.getById(merchantId);
   if(m==null || !Integer.valueOf(1).equals(m.getStatus())) throw new CustomException("商家不可用");
+  if(m.getCanteenId()!=null) {
+   Canteen canteen=canteens.getById(m.getCanteenId());
+   if(canteen==null || !Integer.valueOf(1).equals(canteen.getStatus())) throw new CustomException("食堂已停业，暂不能下单");
+  }
   BigDecimal price=output.getAmount();
   if(price==null || price.signum()<0 || price.stripTrailingZeros().scale()>0) throw new CustomException("商品价格必须为非负整数分");
   output.setMerchantId(merchantId);output.setCanteenId(m.getCanteenId());return output;

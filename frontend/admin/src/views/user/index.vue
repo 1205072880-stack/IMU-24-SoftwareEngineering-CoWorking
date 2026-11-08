@@ -13,19 +13,19 @@
               prefix-icon="Search" 
               style="width: 200px"
               clearable
-              @keyup.enter="fetchData"
+              @keyup.enter="handleSearch"
             />
             <el-select 
               v-model="queryParams.status" 
               placeholder="账号状态" 
               style="width: 120px; margin-left: 12px;"
               clearable
-              @change="fetchData"
+              @change="handleSearch"
             >
               <el-option label="正常" :value="1" />
               <el-option label="已冻结" :value="0" />
             </el-select>
-            <el-button type="primary" icon="Search" @click="fetchData" style="margin-left: 12px;">查询</el-button>
+            <el-button type="primary" icon="Search" @click="handleSearch" style="margin-left: 12px;">查询</el-button>
             <el-button icon="Refresh" @click="fetchData" circle />
           </div>
         </div>
@@ -38,12 +38,11 @@
         :header-cell-style="{ background: '#f8f9fa', color: '#606266' }"
       >
         <el-table-column prop="id" label="用户ID" width="80" />
-        <el-table-column prop="openid" label="OpenID" width="150" show-overflow-tooltip />
-        <el-table-column prop="nickname" label="昵称" min-width="120" />
+        <el-table-column prop="name" label="姓名 / 昵称" min-width="150" />
         <el-table-column prop="phone" label="手机号" width="130" />
         <el-table-column prop="balance" label="余额" width="100" align="right">
           <template #default="{ row }">
-            <span class="balance-text">¥{{ (row.balance / 100).toFixed(2) }}</span>
+            <span class="balance-text">¥{{ Number(row.balance || 0).toFixed(2) }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="points" label="积分" width="80" align="center">
@@ -64,11 +63,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="注册时间" width="180" />
-        <el-table-column label="操作" width="220" fixed="right" align="center">
+        <el-table-column label="操作" width="310" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleViewDetail(row)">详情</el-button>
-            <el-button link type="warning" @click="handleViewOrders(row)">订单</el-button>
-            <el-button link type="info" @click="handleViewStats(row)">统计</el-button>
+            <el-button link type="success" @click="walletDialog.open(row)">钱包管理</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -95,11 +93,10 @@
       <div v-if="currentUser" class="user-detail">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="用户ID">{{ currentUser.id }}</el-descriptions-item>
-          <el-descriptions-item label="OpenID">{{ currentUser.openid }}</el-descriptions-item>
-          <el-descriptions-item label="昵称">{{ currentUser.nickname || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="姓名 / 昵称">{{ currentUser.name || '-' }}</el-descriptions-item>
           <el-descriptions-item label="手机号">{{ currentUser.phone || '-' }}</el-descriptions-item>
           <el-descriptions-item label="账户余额">
-            <span class="balance-text">¥{{ (currentUser.balance / 100).toFixed(2) }}</span>
+            <span class="balance-text">¥{{ Number(currentUser.balance || 0).toFixed(2) }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="积分">{{ currentUser.points || 0 }}</el-descriptions-item>
           <el-descriptions-item label="账号状态">
@@ -115,6 +112,7 @@
       </template>
     </el-dialog>
 
+    <WalletDialog ref="walletDialog" @changed="fetchData" />
     <!-- User Stats Dialog -->
     <el-dialog 
       v-model="statsVisible" 
@@ -145,6 +143,8 @@
 import { ref, reactive, onMounted } from 'vue'
 import { getUserPage, changeUserStatus, getUserStats } from '@/api/user'
 import { ElMessage } from 'element-plus'
+import WalletDialog from './WalletDialog.vue'
+const walletDialog = ref(null)
 
 const loading = ref(false)
 const tableData = ref([])
@@ -162,6 +162,10 @@ const queryParams = reactive({
 })
 
 // 获取数据
+const handleSearch = () => {
+  queryParams.page = 1
+  fetchData()
+}
 const fetchData = async () => {
   loading.value = true
   try {
@@ -176,6 +180,7 @@ const fetchData = async () => {
       total.value = res.data.total
     }
   } catch (err) {
+    if (err.authExpired) return
     console.error(err)
     ElMessage.error('获取数据失败')
   } finally {

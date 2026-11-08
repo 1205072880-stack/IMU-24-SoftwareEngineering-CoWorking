@@ -36,7 +36,7 @@ export function deleteDish(ids) {
   return request({
     url: '/dish',
     method: 'delete',
-    params: { ids }
+    params: { ids: ids.map(String).join(',') }
   })
 }
 
@@ -62,7 +62,7 @@ export function changeDishStatus(status, ids) {
   return request({
     url: `/dish/status/${status}`,
     method: 'post',
-    params: { ids }
+    params: { ids: ids.map(String).join(',') }
   })
 }
 

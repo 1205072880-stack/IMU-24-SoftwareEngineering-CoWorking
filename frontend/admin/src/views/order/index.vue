@@ -18,12 +18,12 @@
         >
           <el-option label="待付款" :value="1" />
           <el-option label="待接单" :value="2" />
-          <el-option label="已接单" :value="3" />
-          <el-option label="派送中" :value="4" />
+          <el-option label="制作中" :value="3" />
+          <el-option label="待取餐" :value="4" />
           <el-option label="已完成" :value="5" />
           <el-option label="已取消" :value="6" />
         </el-select>
-        <el-button type="primary" @click="fetchData" style="margin-left: 10px;">查询</el-button>
+        <el-button type="primary" @click="handleSearch" style="margin-left: 10px;">查询</el-button>
       </div>
       <div class="right">
         <el-button icon="Refresh" @click="fetchData">刷新</el-button>
@@ -38,7 +38,7 @@
         <el-table-column prop="canteenName" label="食堂" width="120" show-overflow-tooltip />
         <el-table-column prop="merchantName" label="商家" width="120" show-overflow-tooltip />
         <el-table-column prop="phone" label="手机号" width="120" />
-        <el-table-column prop="address" label="收货地址" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="address" label="取餐方式" min-width="150" show-overflow-tooltip />
         <el-table-column prop="amount" label="订单金额" width="120" align="right">
           <template #default="{ row }">
             <span class="price-text">¥{{ (row.amount / 100).toFixed(2) }}</span>
@@ -55,39 +55,6 @@
         <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleViewDetail(row)">详情</el-button>
-            <el-button 
-              v-if="row.status === 2" 
-              link 
-              type="success" 
-              @click="handleAcceptOrder(row)"
-            >
-              接单
-            </el-button>
-            <el-button 
-              v-if="row.status === 3" 
-              link 
-              type="warning" 
-              @click="handleDeliverOrder(row)"
-            >
-              派送
-            </el-button>
-            <el-button 
-              v-if="row.status === 4" 
-              link 
-              type="info" 
-              @click="handleCompleteOrder(row)"
-            >
-              完成
-            </el-button>
-            <el-popconfirm
-              v-if="row.status === 2"
-              title="确认取消该订单吗？"
-              @confirm="handleCancelOrder(row)"
-            >
-              <template #reference>
-                <el-button link type="danger">取消</el-button>
-              </template>
-            </el-popconfirm>
           </template>
         </el-table-column>
       </el-table>
@@ -133,13 +100,13 @@
           </el-descriptions>
         </div>
 
-        <!-- 收货信息 -->
+        <!-- 取餐信息 -->
         <div class="detail-section">
-          <h3>收货信息</h3>
+          <h3>取餐信息</h3>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label="收货人">{{ orderDetail.consignee }}</el-descriptions-item>
+            <el-descriptions-item label="取餐人">{{ orderDetail.consignee }}</el-descriptions-item>
             <el-descriptions-item label="手机号">{{ orderDetail.phone }}</el-descriptions-item>
-            <el-descriptions-item label="收货地址" :span="2">
+            <el-descriptions-item label="取餐方式" :span="2">
               {{ orderDetail.address }}
             </el-descriptions-item>
           </el-descriptions>
@@ -213,7 +180,7 @@ const getStatusText = (status) => {
     1: '待付款',
     2: '待接单',
     3: '制作中',
-    4: '派送中',
+    4: '待取餐',
     5: '已完成',
     6: '已取消'
   }
@@ -234,6 +201,10 @@ const getStatusType = (status) => {
 }
 
 // 获取数据
+const handleSearch = () => {
+  queryParams.page = 1
+  fetchData()
+}
 const fetchData = async () => {
   loading.value = true
   try {
@@ -285,19 +256,19 @@ const handleAcceptOrder = async (row) => {
   }
 }
 
-// 派送
+// 出餐完成
 const handleDeliverOrder = async (row) => {
   try {
     const res = await updateOrderStatus({ id: row.id, status: 4 })
     if (res.code === 1) {
-      ElMessage.success('派送成功')
+      ElMessage.success('出餐完成，等待学生取餐')
       fetchData()
     } else {
-      ElMessage.error(res.msg || '派送失败')
+      ElMessage.error(res.msg || '更新取餐状态失败')
     }
   } catch (err) {
     console.error(err)
-    ElMessage.error('派送失败')
+    ElMessage.error('更新取餐状态失败')
   }
 }
 

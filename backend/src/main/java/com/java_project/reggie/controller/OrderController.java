@@ -39,9 +39,8 @@ public class OrderController {
     * 用户下单
     * */
     @PostMapping("/submit")
-    public R<String> submit(@RequestBody Orders orders){
-        orderService.submit(orders);
-        return R.success("下单成功！");
+    public R<Orders> submit(@RequestBody Orders orders){
+        return R.success(orderService.submit(orders));
     }
 
     /*根据ID获取订单详情 - 包含订单明细*/

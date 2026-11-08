@@ -41,7 +41,7 @@ public class CategoryController {
     * 分页查询
     * */
     @GetMapping("/page")
-    public R<Page> page (int page, Integer pagesize){
+    public R<Page> page (int page, Integer pagesize, Integer type){
         log.info("page:{} , pagesize:{}",page,pagesize);
         if (pagesize == null) {
             pagesize = 10; // 提供默认值
@@ -52,6 +52,7 @@ public class CategoryController {
         LambdaQueryWrapper<Category> queryWrapper = new LambdaQueryWrapper<>();
 
         if (auth.isMerchant()) queryWrapper.and(q -> q.isNull(Category::getMerchantId).or().eq(Category::getMerchantId,auth.getCurrentMerchantId()));
+        queryWrapper.eq(type != null, Category::getType, type);
         //添加排序条件
         queryWrapper.orderByAsc(Category::getSort);
 
@@ -84,6 +85,7 @@ public class CategoryController {
     public R<List<Category>> list(Category category) {
         // 添加条件构造器
         LambdaQueryWrapper<Category> queryWrapper = new LambdaQueryWrapper<>();
+        if (auth.isMerchant()) queryWrapper.and(q -> q.isNull(Category::getMerchantId).or().eq(Category::getMerchantId,auth.getCurrentMerchantId()));
 
         // 添加条件
         if (category.getType() != null) {

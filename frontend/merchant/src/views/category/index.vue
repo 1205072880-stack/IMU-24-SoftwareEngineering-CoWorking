@@ -48,15 +48,7 @@
         <el-table-column prop="updateTime" label="最后更新" width="180" />
         <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-popconfirm
-              title="确认删除该分类吗？"
-              @confirm="handleDelete(row)"
-            >
-              <template #reference>
-                <el-button link type="danger">删除</el-button>
-              </template>
-            </el-popconfirm>
+            <el-button v-if="row.merchantId" link type="primary" @click="handleEdit(row)">编辑</el-button>
           </template>
         </el-table-column>
       </el-table>

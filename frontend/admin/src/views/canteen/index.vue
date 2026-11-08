@@ -13,9 +13,9 @@
               prefix-icon="Search" 
               style="width: 200px"
               clearable
-              @keyup.enter="fetchData"
+              @keyup.enter="handleSearch"
             />
-            <el-button type="primary" icon="Search" @click="fetchData" style="margin-left: 12px;">查询</el-button>
+            <el-button type="primary" icon="Search" @click="handleSearch" style="margin-left: 12px;">查询</el-button>
             <el-divider direction="vertical" />
             <el-button type="primary" icon="Plus" class="add-btn" @click="handleAdd">新建食堂</el-button>
           </div>
@@ -51,14 +51,6 @@
         <el-table-column label="操作" width="180" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-popconfirm
-              title="确认删除该食堂吗？"
-              @confirm="handleDelete(row)"
-            >
-              <template #reference>
-                <el-button link type="danger">删除</el-button>
-              </template>
-            </el-popconfirm>
           </template>
         </el-table-column>
       </el-table>
@@ -192,6 +184,10 @@ const formRules = {
 }
 
 // 获取数据
+const handleSearch = () => {
+  queryParams.page = 1
+  fetchData()
+}
 const fetchData = async () => {
   loading.value = true
   try {

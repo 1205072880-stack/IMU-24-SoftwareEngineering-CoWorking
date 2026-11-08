@@ -21,6 +21,9 @@ public class Canteen implements Serializable {
     // 餐厅名称
     private String name;
 
+    // 页面使用的位置字段，对应已有的 canteen.location 列。
+    private String location;
+
     // 餐厅描述
     private String description;
 

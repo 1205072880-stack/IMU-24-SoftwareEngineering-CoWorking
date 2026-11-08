@@ -7,7 +7,7 @@
             <div class="page-title">订单管理</div>
           </div>
           <div class="header-right">
-            <el-radio-group v-model="queryParams.orderType" @change="fetchData" size="default">
+            <el-radio-group v-model="queryParams.orderType" @change="handleSearch" size="default">
               <el-radio-button :label="null">全部</el-radio-button>
               <el-radio-button :label="1">即时</el-radio-button>
               <el-radio-button :label="2">预订</el-radio-button>
@@ -18,12 +18,12 @@
               placeholder="订单状态" 
               style="width: 120px; margin-left: 12px;"
               clearable
-              @change="fetchData"
+              @change="handleSearch"
             >
               <el-option label="待付款" :value="1" />
               <el-option label="待接单" :value="2" />
               <el-option label="制作中" :value="3" />
-              <el-option label="配送中" :value="4" />
+              <el-option label="待取餐" :value="4" />
               <el-option label="已完成" :value="5" />
               <el-option label="已取消" :value="6" />
             </el-select>
@@ -68,28 +68,6 @@
             >
               <el-icon><Select /></el-icon> 批量接单
             </el-button>
-            <el-popconfirm
-              v-if="selectedRows.every(row => row.status === 2)"
-              title="确认批量拒绝这些订单吗？"
-              @confirm="handleBatchReject"
-            >
-              <template #reference>
-                <el-button type="danger" plain size="small" style="margin-left: 8px;">
-                  <el-icon><Close /></el-icon> 批量拒单
-                </el-button>
-              </template>
-            </el-popconfirm>
-            <el-popconfirm
-              v-if="selectedRows.every(row => row.status === 5 || row.status === 6)"
-              title="确认批量删除这些订单吗？"
-              @confirm="handleBatchDeleteOrders"
-            >
-              <template #reference>
-                <el-button type="danger" plain size="small" style="margin-left: 8px;">
-                  <el-icon><Delete /></el-icon> 批量删除
-                </el-button>
-              </template>
-            </el-popconfirm>
           </div>
         </div>
       </transition>
@@ -102,7 +80,7 @@
         :header-cell-style="{ background: '#f8f9fa', color: '#606266' }"
         @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="55" :selectable="row => row.status === 2 || row.status === 5 || row.status === 6" />
+        <el-table-column type="selection" width="55" :selectable="row => row.status === 2" />
         <el-table-column prop="number" label="订单号" width="180">
           <template #default="{ row }">
             <div>
@@ -115,7 +93,7 @@
         <el-table-column prop="canteenName" label="食堂" width="120" show-overflow-tooltip />
         <el-table-column prop="merchantName" label="商家" width="120" show-overflow-tooltip />
         <el-table-column prop="phone" label="手机号" width="120" />
-        <el-table-column prop="address" label="收货地址" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="address" label="取餐方式" min-width="150" show-overflow-tooltip />
         <el-table-column prop="amount" label="订单金额" width="120" align="right">
           <template #default="{ row }">
             <span class="price-text">¥{{ (row.amount / 100).toFixed(2) }}</span>
@@ -153,9 +131,9 @@
               v-if="row.status === 3" 
               link 
               type="warning" 
-              @click="handleStartDelivery(row)"
+              @click="handleReadyForPickup(row)"
             >
-              开始配送
+              出餐完成
             </el-button>
             <el-button 
               v-if="row.status === 4" 
@@ -163,31 +141,17 @@
               type="info" 
               @click="handleCompleteOrder(row)"
             >
-              完成
-            </el-button>
-            <el-button 
-              link 
-              type="primary" 
-              @click="handlePrint(row)"
-            >
-              打印
+              确认已取餐
             </el-button>
             <el-popconfirm
               v-if="row.status === 2"
               title="确认拒绝该订单吗？"
+              confirm-button-text="确认拒单并退款"
+              cancel-button-text="返回"
               @confirm="handleCancelOrder(row)"
             >
               <template #reference>
                 <el-button link type="warning">拒单</el-button>
-              </template>
-            </el-popconfirm>
-            <el-popconfirm
-              v-if="row.status === 6 || row.status === 5"
-              title="确认删除该订单吗？删除后无法恢复"
-              @confirm="handleDeleteOrder(row)"
-            >
-              <template #reference>
-                <el-button link type="danger">删除</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -235,13 +199,13 @@
           </el-descriptions>
         </div>
 
-        <!-- 收货信息 -->
+        <!-- 取餐信息 -->
         <div class="detail-section">
-          <h3>收货信息</h3>
+          <h3>取餐信息</h3>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label="收货人">{{ orderDetail.consignee }}</el-descriptions-item>
+            <el-descriptions-item label="取餐人">{{ orderDetail.consignee }}</el-descriptions-item>
             <el-descriptions-item label="手机号">{{ orderDetail.phone }}</el-descriptions-item>
-            <el-descriptions-item label="收货地址" :span="2">
+            <el-descriptions-item label="取餐方式" :span="2">
               {{ orderDetail.address }}
             </el-descriptions-item>
           </el-descriptions>
@@ -295,7 +259,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { getOrderPage, updateOrderStatus, getOrderById } from '@/api/order'
 import { getImageUrl } from '@/api/common'
 import request from '@/api/request'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const loading = ref(false)
 const tableData = ref([])
@@ -322,7 +286,7 @@ const getStatusText = (status) => {
     1: '待付款',
     2: '待接单',
     3: '制作中',
-    4: '配送中',
+    4: '待取餐',
     5: '已完成',
     6: '已取消'
   }
@@ -434,12 +398,12 @@ const handleAcceptOrder = async (row) => {
   }
 }
 
-// 开始配送
-const handleStartDelivery = async (row) => {
+// 出餐完成
+const handleReadyForPickup = async (row) => {
   try {
     const res = await updateOrderStatus({ id: row.id, status: 4 })
     if (res.code === 1) {
-      ElMessage.success('订单已进入配送中')
+      ElMessage.success('订单已进入待取餐')
       fetchData()
       fetchPendingCount()
     } else {
@@ -460,15 +424,17 @@ const handlePrint = (row) => {
 // 完成
 const handleCompleteOrder = async (row) => {
   try {
+    await ElMessageBox.confirm(`请核对学生订单号 ${row.number}，确认餐品已交给本人。`, '确认自取完成', { confirmButtonText: '已交餐，确认完成', cancelButtonText: '暂不完成', type: 'warning' })
     const res = await updateOrderStatus({ id: row.id, status: 5 })
     if (res.code === 1) {
-      ElMessage.success('订单已完成')
+      ElMessage.success('学生自取已完成')
       fetchData()
       fetchPendingCount()
     } else {
       ElMessage.error(res.msg || '操作失败')
     }
   } catch (err) {
+    if (err === 'cancel' || err === 'close') return
     console.error(err)
     ElMessage.error('操作失败')
   }

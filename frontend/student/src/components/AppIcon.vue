@@ -3,6 +3,7 @@ defineProps({ name: { type: String, required: true } });
 const paths = {
   menu: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
   orders: ["M6 3h12v18l-3-2-3 2-3-2-3 2z", "M9 8h6M9 12h6"],
+  coupons: ["M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z", "M14 7v2m0 2v2m0 2v2"],
   wallet: [
     "M4 7V5a2 2 0 0 1 2-2h12v4",
     "M4 7h16v14H4z",

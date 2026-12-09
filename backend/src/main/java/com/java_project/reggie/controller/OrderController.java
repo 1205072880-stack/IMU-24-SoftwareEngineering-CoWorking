@@ -30,6 +30,9 @@ public class OrderController {
     private OrderDtailService orderDtailService;
 
     @Autowired
+    private com.java_project.reggie.coupons.CouponCheckoutService couponCheckout;
+
+    @Autowired
     private com.java_project.reggie.service.ETAService etaService;
 
     @Autowired
@@ -80,6 +83,7 @@ public class OrderController {
         detailWrapper.eq(OrderDetail::getOrderId, order.getId());
         List<OrderDetail> orderDetails = orderDtailService.list(detailWrapper);
         orderDto.setOrderDetails(orderDetails);
+        orderDto.setCouponSummary(couponCheckout.summary(order));
         
         return R.success(orderDto);
     }

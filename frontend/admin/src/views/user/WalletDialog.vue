@@ -138,7 +138,7 @@ const page = ref(1),
   target = ref(""),
   reason = ref(""),
   pending = ref(null);
-const types = { 1: "充值", 2: "钱包支付", 3: "退款", 4: "管理员调整" };
+const types = { 1: "充值", 2: "钱包支付", 3: "退款", 4: "管理员调整", 5: "部分退款" };
 const money = (value) => Number(value || 0).toFixed(2);
 const validAmount = (value) =>
   /^(0|[1-9]\d{0,7})(\.\d{1,2})?$/.test(String(value));

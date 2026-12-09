@@ -23,6 +23,7 @@
           <el-menu-item index="/food"><span>菜品管理</span></el-menu-item>
           <el-menu-item index="/category"><span>分类管理</span></el-menu-item>
           <el-menu-item index="/settings"><span>店铺设置</span></el-menu-item>
+          <el-menu-item index="/coupons"><span>营销管理</span></el-menu-item>
         </el-menu>
       </el-aside>
 

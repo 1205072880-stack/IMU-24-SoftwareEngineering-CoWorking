@@ -18,10 +18,13 @@ public class PaymentController {
  @PostMapping("/pay")
  public R<Map<String,Object>> pay(@RequestBody Map<String,Object> p) {
   if(!"3".equals(String.valueOf(p.getOrDefault("payMethod",3)))) throw new CustomException("只支持钱包支付");
-  return R.success(wallet.pay(id(p,"orderId")));
+  return payment(wallet.pay(id(p,"orderId")));
  }
  @PostMapping("/balance")
- public R<Map<String,Object>> payByBalance(@RequestBody Map<String,Object> p) { return R.success(wallet.pay(id(p,"orderId"))); }
+ public R<Map<String,Object>> payByBalance(@RequestBody Map<String,Object> p) { return payment(wallet.pay(id(p,"orderId"))); }
+ private R<Map<String,Object>> payment(Map<String,Object> result) {
+  return Boolean.FALSE.equals(result.get("success")) ? R.error((String)result.get("message")) : R.success(result);
+ }
  @GetMapping("/balance")
  public R<Map<String,Object>> getBalance() {
   if(!BaseContext.isStudent()) throw new CustomException("仅学生可以查看个人钱包");
@@ -34,7 +37,7 @@ public class PaymentController {
   if(auth.isAdmin()) { if(userId==null) throw new CustomException("请指定用户ID"); id=userId; }
   else if(!BaseContext.isStudent() || (userId!=null && !userId.equals(id))) throw new CustomException("无权查询此钱包");
   if(page<1 || page>10000) throw new CustomException("页码无效");
-  return R.success(jdbc.queryForList("SELECT id,user_id,amount,type,balance_before,balance_after,description,order_id,create_time FROM balance_record WHERE user_id=? ORDER BY create_time DESC,id DESC LIMIT 50 OFFSET ?",id,(page-1)*50));
+  return R.success(jdbc.queryForList("SELECT b.id,b.user_id,b.amount,b.type,b.balance_before,b.balance_after,b.description,COALESCE(b.order_id,p.order_id) AS order_id,b.create_time FROM balance_record b LEFT JOIN coupon_partial_refund p ON p.ledger_id=b.id WHERE b.user_id=? ORDER BY b.create_time DESC,b.id DESC LIMIT 50 OFFSET ?",id,(page-1)*50));
  }
  @PostMapping("/adjust")
  public R<Map<String,Object>> adjust(@RequestBody Map<String,Object> p) {
@@ -43,6 +46,10 @@ public class PaymentController {
  }
  @PostMapping("/refund/{id}")
  public R<Map<String,Object>> refund(@PathVariable Long id,@RequestBody Map<String,Object> p) { return R.success(wallet.refund(id,string(p,"reason"))); }
+ @PostMapping("/refund/{id}/items")
+ public R<Map<String,Object>> partialRefund(@PathVariable Long id,@RequestBody com.java_project.reggie.coupons.CouponModels.Refund request) {
+  return R.success(wallet.partialRefund(id,request));
+ }
  @PostMapping("/mock") public R<String> mockPay() { return R.error("第三方模拟支付已关闭"); }
  @PostMapping("/recharge") public R<String> recharge() { return R.error("自主充值已关闭"); }
  private Long id(Map<String,Object> p,String key) {

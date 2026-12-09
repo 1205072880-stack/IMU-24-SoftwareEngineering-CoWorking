@@ -50,7 +50,7 @@ Remove-Variable dbPassword, config
 python scripts/prepare-local-db.py
 ```
 
-数据库脚本会把 `backend/sql/reggie.sql` 导入到**尚不存在的独立测试库**，再按顺序应用 `V2__security_wallet.sql` 和 `V3__canteen_forum.sql`。重复执行时会检查迁移标记，不会重建已有测试库。如果提示目标库已经存在却没有标记，请先核对库名，不要直接清库或重新导入。脚本连接本机 `127.0.0.1:3306`；三个前端通过 Vite 代理访问本机 `8080` 后端。
+数据库脚本会把 `backend/sql/reggie.sql` 导入到**尚不存在的独立测试库**，再依次应用 V2 钱包、V3 论坛和 V4 优惠券迁移。重复执行时会检查迁移标记，不会重建已有测试库。如果提示目标库已经存在却没有标记，请先核对库名，不要直接清库或重新导入。脚本连接本机 `127.0.0.1:3306`；三个前端通过 Vite 代理访问本机 `8080` 后端。
 
 ## 3. 安装依赖并构建
 
@@ -95,7 +95,11 @@ mvn.cmd -f backend/pom.xml clean verify
 .\start-local.bat
 ```
 
-复用现有 `.local/runtime.json`。V3 只创建论坛表，重复执行会检查迁移记录。已有 Docker 数据卷的升级方式见[论坛开发与验收说明](docs/canteen-forum.md)。
+复用现有 `.local/runtime.json`。V3 增加论坛表，V4 增加优惠券表，重复执行会检查迁移记录。已有 Docker 数据卷的升级方式见[论坛开发与验收说明](docs/canteen-forum.md)。
+
+## 优惠券
+
+学生端从「领券中心」领取优惠券，在「我的卡包」查看状态，购物车会试算推荐组合。商家端从「营销管理」创建本店活动，管理端从「优惠券管理」发布平台券、定向发放并处理商家违规活动。已有本机数据库通过 `python scripts/prepare-local-db.py` 补上 V4，再按上文构建与启动后端。详细规则见[优惠券功能与升级说明](docs/coupons.md)。
 
 ## 开发资料
 

@@ -5,5 +5,6 @@ export MYSQL_PWD="${MYSQL_ROOT_PASSWORD}"
 mysql -u root reggie < /docker-entrypoint-initdb.d/sql/reggie.sql
 mysql -u root reggie < /docker-entrypoint-initdb.d/sql/migrations/V2__security_wallet.sql
 mysql -u root reggie < /docker-entrypoint-initdb.d/sql/migrations/V3__canteen_forum.sql
+mysql -u root reggie < /docker-entrypoint-initdb.d/sql/migrations/V4__coupon_campaigns.sql
 unset MYSQL_PWD
-echo "Baseline and V2/V3 migrations imported."
+echo "Baseline and V2/V3/V4 migrations imported."

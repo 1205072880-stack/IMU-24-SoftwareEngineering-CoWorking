@@ -85,6 +85,22 @@ public class Orders implements Serializable {
     //商家名称
     private String merchantName;
 
+    // Checkout request fields; existing orders and clients do not need them.
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private Boolean couponAutomatic;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private java.util.List<Long> couponTicketIds;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private String checkoutRequestId;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private Long expectedPayableCents;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private java.util.Map<String, Object> couponSummary;
+
     //用户优惠券ID
     private Long userCouponId;
 

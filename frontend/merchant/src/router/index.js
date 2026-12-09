@@ -5,7 +5,8 @@ const router = createRouter({history: createWebHistory(), routes: [{ path: '/log
 { path: 'order', component: () => import('@/views/order/index.vue'), meta: { title: '订单管理' } },
 { path: 'food', component: () => import('@/views/food/index.vue'), meta: { title: '菜品管理' } },
 { path: 'category', component: () => import('@/views/category/index.vue'), meta: { title: '分类管理' } },
-{ path: 'settings', component: () => import('@/views/merchant-settings/index.vue'), meta: { title: '店铺设置' } }] },
+{ path: 'settings', component: () => import('@/views/merchant-settings/index.vue'), meta: { title: '店铺设置' } },
+{ path: 'coupons', component: () => import('@/views/coupons/index.vue'), meta: { title: '营销管理' } }] },
 { path: '/:pathMatch(.*)*', redirect: '/dashboard' }]})
 router.beforeEach((to) => {
   if (to.path === '/login') return true

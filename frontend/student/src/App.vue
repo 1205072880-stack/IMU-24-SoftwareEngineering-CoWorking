@@ -1,6 +1,9 @@
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { api, session } from "./api";
+import CouponCheckout from "./components/CouponCheckout.vue";
+import CouponWindowOffers from "./components/CouponWindowOffers.vue";
+import { requestKey } from "../../shared/forum/forum-api";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import ResponsiveBasket from "./components/ResponsiveBasket.vue";
@@ -14,6 +17,18 @@ import "./styles/auth.css";
 import "./styles/student-glass.css";
 
 const ForumLauncher = defineAsyncComponent(() => import("../../shared/forum/ForumLauncher.vue"));
+const StudentCoupons = defineAsyncComponent(() => import("./components/StudentCoupons.vue"));
+const preferredCoupon = ref(null);
+const couponWindowOnly = ref(false);
+const couponPackOnly = ref(false);
+const couponPricing = ref(null);
+const couponBusy = ref(false);
+let checkoutRequest;
+let checkoutFingerprint;
+function quoted(result, loading) {
+  couponPricing.value = result;
+  couponBusy.value = loading;
+}
 
 const user = ref(null),
   tab = ref("menu"),
@@ -154,6 +169,8 @@ async function run(action) {
 function expired() {
   user.value = null;
   cart.value = [];
+  preferredCoupon.value = couponPricing.value = null;
+  checkoutRequest = checkoutFingerprint = undefined;
   orders.value = [];
   detail.value = null;
   records.value = [];
@@ -247,6 +264,7 @@ function chosenFlavor(food) {
 }
 async function loadCart() {
   cart.value = await api("/shoppingCart/list");
+  checkoutRequest = checkoutFingerprint = undefined;
 }
 async function add(food) {
   await run(async () => {
@@ -294,14 +312,29 @@ async function clearCart() {
     await loadCart();
   });
 }
-// 第二步：下单只传取餐方式和备注，金额由服务端计算；使用返回的真实订单 ID。
+// 下单提交券 ID 和当前试算金额，后端会重新验证价格、范围和券状态。
 async function checkout() {
   await run(async () => {
-    const order = await api("/order/submit", "POST", {
+    const quote = couponPricing.value;
+    const body = {
       deliveryType: 1,
       orderType: 1,
       remark: remark.value,
-    });
+      couponTicketIds: quote?.ids || [],
+      expectedPayableCents: quote?.amount,
+    };
+    const fingerprint = JSON.stringify(body);
+    if (fingerprint !== checkoutFingerprint) checkoutRequest = requestKey();
+    checkoutFingerprint = fingerprint;
+    let order;
+    try {
+      order = await api("/order/submit", "POST", { ...body, checkoutRequestId: checkoutRequest });
+    } catch (problem) {
+      if (problem.message.includes("价格或优惠已变更")) await loadCart();
+      throw problem;
+    }
+    checkoutRequest = checkoutFingerprint = undefined;
+    preferredCoupon.value = couponPricing.value = null;
     selectedId.value = order.id;
     detail.value = order;
     cart.value = [];
@@ -337,7 +370,12 @@ async function pay(order) {
   if (!window.confirm("确认使用钱包支付 ¥" + cents(order.amount) + "？"))
     return;
   await run(async () => {
-    await api("/payment/balance", "POST", { orderId: order.id });
+    try {
+      await api("/payment/balance", "POST", { orderId: order.id });
+    } catch (problem) {
+      await Promise.allSettled([loadOrders(), loadWallet()]);
+      throw problem;
+    }
     message.value = "支付成功，请等待商家接单。";
     await Promise.all([loadOrders(), loadWallet()]);
   });
@@ -351,12 +389,47 @@ async function cancel(order) {
   });
 }
 async function navigate(value) {
+  couponWindowOnly.value = false;
+  couponPackOnly.value = false;
   navOpen.value = false;
   tab.value = value;
   await run(async () => {
     if (value === "orders") await loadOrders();
     else if (value === "wallet") await loadWallet();
-    else await loadCart();
+    else if (value !== "coupons") await loadCart();
+  });
+}
+
+const selectedMerchant = computed(() => merchants.value.find((item) => String(item.id) === String(merchant.value)));
+
+function openCoupons(currentWindow = false, cardPack = false) {
+  navOpen.value = false;
+  couponWindowOnly.value = currentWindow;
+  couponPackOnly.value = cardPack;
+  tab.value = "coupons";
+}
+
+async function useCoupon(ticket) {
+  await run(async () => {
+    const campaign = ticket.campaign;
+    const scopes = campaign.scopes || {};
+    const shop = campaign.merchantId || scopes.merchant?.[0];
+    if (shop || scopes.canteen?.length) {
+      canteen.value = scopes.canteen?.[0] || "";
+      await loadMerchants();
+      if (shop) {
+        const match = merchants.value.find((item) => String(item.id) === String(shop));
+        if (!match) throw new Error("优惠券指定窗口暂未营业");
+        merchant.value = match.id;
+        canteen.value = match.canteenId || canteen.value;
+        await loadMenu();
+      }
+    }
+    preferredCoupon.value = ticket;
+    tab.value = "menu";
+    await nextTick();
+    document.getElementById("student-menu")?.focus({ preventScroll: true });
+    message.value = "已选择优惠券，加购适用餐品后可在购物车查看试算结果。";
   });
 }
 let timer;
@@ -628,6 +701,7 @@ onUnmounted(() => {
             { id: 'menu', name: '选餐' },
             { id: 'orders', name: '我的订单' },
             { id: 'wallet', name: '我的钱包' },
+            { id: 'coupons', name: '领券中心' },
           ]"
           :key="item.id"
           :class="{ active: tab === item.id }"
@@ -655,7 +729,10 @@ onUnmounted(() => {
             <h1>选好餐，到窗口取。</h1>
             <p class="muted">一次订单对应一个窗口，全程到店自取。</p>
           </div>
-          <span class="pickup-label"><AppIcon name="bag" />窗口自取</span>
+          <div class="coupon-menu-actions">
+            <button class="pickup-label coupon-menu-link" type="button" @click="openCoupons()"><AppIcon name="coupons" />领券中心</button>
+            <span class="pickup-label"><AppIcon name="bag" />窗口自取</span>
+          </div>
         </section>
         <div class="order-layout">
           <section>
@@ -708,10 +785,12 @@ onUnmounted(() => {
                 <p class="section-kicker">当前窗口</p>
                 <h2>{{ merchantName }}</h2>
               </div>
-              <span class="menu-count" aria-live="polite">{{
-                busy ? "正在更新…" : foods.length + " 款餐品"
-              }}</span>
+              <div class="coupon-menu-actions">
+                <button v-if="merchant" type="button" class="coupon-menu-link" @click="openCoupons(true)"><AppIcon name="coupons" />本窗口优惠</button>
+                <span class="menu-count" aria-live="polite">{{ busy ? "正在更新…" : foods.length + " 款餐品" }}</span>
+              </div>
             </div>
+            <CouponWindowOffers v-if="merchant" :merchant="merchant" @open="openCoupons(true)" />
             <div v-if="menuLoading" class="menu-empty" role="status">
               <span class="loading-orbit" aria-hidden="true"></span>
               <h3>正在加载餐品</h3>
@@ -878,13 +957,11 @@ onUnmounted(() => {
                     rows="2"
                   ></textarea>
                 </label>
-                <div class="section-title total">
-                  <span>预计合计</span><strong>¥{{ cents(cartTotal) }}</strong>
-                </div>
+                <CouponCheckout :cart="cart" :preferred="preferredCoupon" :disabled="busy" @quote="quoted" />
                 <p class="muted small">最终金额以下单时的窗口价格为准。</p>
                 <button
                   class="primary wide"
-                  :disabled="busy || !cart.length"
+                  :disabled="busy || !cart.length || couponBusy || !couponPricing"
                   @click="checkout"
                 >
                   {{ busy ? "处理中…" : "提交订单" }}<AppIcon name="arrow" />
@@ -1019,6 +1096,12 @@ onUnmounted(() => {
                   >¥{{ cents(line.amount * line.number) }}</span
                 >
               </p>
+              <template v-if="Number(detail.couponAmount)">
+                <p v-if="Number(detail.couponSummary?.platform_cents)">平台优惠：−¥{{ cents(detail.couponSummary.platform_cents) }}</p>
+                <p v-if="Number(detail.couponSummary?.merchant_cents)">商家优惠：−¥{{ cents(detail.couponSummary.merchant_cents) }}</p>
+                <p v-if="detail.status === 1 && detail.couponSummary?.deadline">优惠保留至 {{ detail.couponSummary.deadline.slice(11,16) }}</p>
+              </template>
+              <p v-if="Number(detail.couponSummary?.partialRefundCents)">已部分退款：¥{{ cents(detail.couponSummary.partialRefundCents) }}</p>
               <p>订单金额：¥{{ cents(detail.amount) }}</p>
               <p v-if="detail.remark">备注：{{ detail.remark }}</p>
               <p class="small muted">
@@ -1032,6 +1115,7 @@ onUnmounted(() => {
           </StudentGlassPanel>
         </div>
       </main>
+      <StudentCoupons v-else-if="tab === 'coupons'" :merchant="selectedMerchant" :start-scoped="couponWindowOnly" :start-pack="couponPackOnly" @use="useCoupon" />
       <main v-else class="student-main wallet-main" :aria-busy="busy">
         <div class="heading">
           <div>
@@ -1039,7 +1123,10 @@ onUnmounted(() => {
             <h1>我的钱包</h1>
             <p class="muted">查看当前余额与真实交易明细。</p>
           </div>
-          <button :disabled="busy" @click="run(loadWallet)">刷新余额</button>
+          <div class="coupon-menu-actions">
+            <button type="button" :disabled="busy" @click="openCoupons(false,true)">我的优惠券</button>
+            <button :disabled="busy" @click="run(loadWallet)">刷新余额</button>
+          </div>
         </div>
         <div class="wallet-layout">
           <StudentGlassPanel

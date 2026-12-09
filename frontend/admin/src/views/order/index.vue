@@ -142,6 +142,12 @@
           </el-table>
         </div>
 
+        <div v-if="Number(orderDetail.couponAmount)" class="detail-section">
+          <h3>订单优惠</h3>
+          <p v-if="Number(orderDetail.couponSummary?.platform_cents)">平台优惠 ¥{{ (orderDetail.couponSummary.platform_cents / 100).toFixed(2) }}</p>
+          <p v-if="Number(orderDetail.couponSummary?.merchant_cents)">商家优惠 ¥{{ (orderDetail.couponSummary.merchant_cents / 100).toFixed(2) }}</p>
+        </div>
+        <CouponPartialRefund :key="orderDetail.id" :order="orderDetail" :request="couponRequest" @saved="refundSaved" />
         <!-- 备注 -->
         <div class="detail-section" v-if="orderDetail.remark">
           <h3>备注信息</h3>
@@ -159,6 +165,8 @@
 import { ref, reactive, onMounted } from 'vue'
 import { getOrderPage, updateOrderStatus, getOrderById } from '@/api/order'
 import { getImageUrl } from '@/api/common'
+import CouponPartialRefund from '../../../../shared/coupons/CouponPartialRefund.vue'
+import { couponRequest } from '@/api/coupons'
 import { ElMessage } from 'element-plus'
 
 const loading = ref(false)
@@ -166,6 +174,17 @@ const tableData = ref([])
 const total = ref(0)
 const detailVisible = ref(false)
 const orderDetail = ref(null)
+
+async function refundSaved(message) {
+  ElMessage.success(message)
+  if (!orderDetail.value) return
+  try {
+    const result = await getOrderById(orderDetail.value.id)
+    if (result.code === 1 && orderDetail.value?.id === result.data.id) orderDetail.value = result.data
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
 
 const queryParams = reactive({
   page: 1,

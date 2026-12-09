@@ -55,16 +55,17 @@ def prepare():
         query("INSERT INTO schema_migration(version,checksum) VALUES ('V2','" + checksum + "')", DB)
         print(DB + ': baseline and V2 applied successfully')
 
-    forum = (ROOT / 'backend/sql/migrations/V3__canteen_forum.sql').read_text(encoding='utf-8')
-    checksum = hashlib.sha256(forum.encode()).hexdigest()
-    applied = query("SELECT checksum FROM schema_migration WHERE version='V3'", DB)
-    if applied:
-        assert applied == checksum, 'Applied migration changed; create a new migration instead'
-        print(DB + ': V3 already applied; no changes')
-        return
-    query(forum, DB)
-    query("INSERT INTO schema_migration(version,checksum) VALUES ('V3','" + checksum + "')", DB)
-    print(DB + ': V3 forum tables created successfully')
+    for version, filename in [('V3', 'V3__canteen_forum.sql'), ('V4', 'V4__coupon_campaigns.sql')]:
+        migration = (ROOT / 'backend/sql/migrations' / filename).read_text(encoding='utf-8')
+        checksum = hashlib.sha256(migration.encode()).hexdigest()
+        applied = query(f"SELECT checksum FROM schema_migration WHERE version='{version}'", DB)
+        if applied:
+            assert applied == checksum, 'Applied migration changed; create a new migration instead'
+            print(DB + f': {version} already applied; no changes')
+            continue
+        query(migration, DB)
+        query(f"INSERT INTO schema_migration(version,checksum) VALUES ('{version}','{checksum}')", DB)
+        print(DB + f': {version} applied successfully')
 
 
 if __name__ == '__main__':

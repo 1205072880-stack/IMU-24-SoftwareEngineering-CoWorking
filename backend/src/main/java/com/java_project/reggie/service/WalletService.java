@@ -1,5 +1,9 @@
 package com.java_project.reggie.service;
 import com.java_project.reggie.common.*;
+import com.java_project.reggie.coupons.CouponCheckoutService;
+import com.java_project.reggie.coupons.CouponRefundService;
+import com.java_project.reggie.coupons.CouponModels.Refund;
+import org.springframework.transaction.annotation.Isolation;
 import com.java_project.reggie.entity.*;
 import com.java_project.reggie.mapper.OrderMapper;
 import com.java_project.reggie.mapper.UserMapper;
@@ -18,11 +22,13 @@ public class WalletService {
  private final UserMapper users;
  private final AuthHelper auth;
  private final MerchantSettingsService settings;
+ @org.springframework.beans.factory.annotation.Autowired private CouponCheckoutService coupons;
+ @org.springframework.beans.factory.annotation.Autowired private CouponRefundService partials;
  public WalletService(JdbcTemplate jdbc,OrderMapper orders,UserMapper users,AuthHelper auth,MerchantSettingsService settings) {
   this.jdbc=jdbc; this.orders=orders; this.users=users; this.auth=auth; this.settings=settings;
  }
  /** 第一步锁订单验归属；第二步锁账户扣款；第三步更新订单和唯一流水。 */
- @Transactional
+ @Transactional(isolation=Isolation.READ_COMMITTED)
  public Map<String,Object> pay(Long id) {
   requireStudent();
   Orders o=lockOrder(id);
@@ -34,7 +40,12 @@ public class WalletService {
   if(o.getStatus()!=1) throw new CustomException("订单已取消或状态不允许支付");
   BigDecimal amount=yuan(o.getAmount());
   User u=lockUser(o.getUserId());
-  if(u.getBalance().compareTo(amount)<0) throw new CustomException("余额不足");
+  String couponProblem=couponOrder(o)?coupons.paymentProblem(o):null;
+  if(couponProblem!=null) return failPending(o,couponProblem+"，订单已取消");
+  if(u.getBalance().compareTo(amount)<0) {
+   if(couponOrder(o)) return failPending(o,"余额不足，订单已取消，未扣款");
+   throw new CustomException("余额不足");
+  }
   BigDecimal after=u.getBalance().subtract(amount);
   writeBalance(u.getId(),after);
   int status=2;
@@ -42,6 +53,7 @@ public class WalletService {
   if(cfg!=null && Integer.valueOf(1).equals(cfg.getAutoAcceptOrder())) status=3;
   must(jdbc.update("UPDATE orders SET status=?,pay_method=3,checkout_time=NOW(),accepted_time=CASE WHEN ?=3 THEN NOW() ELSE NULL END WHERE id=? AND status=1",status,status,id));
   ledger(u,after,amount.negate(),2,id,"钱包支付",null);
+  if(couponOrder(o)) coupons.redeem(o);
   // 第四步：提交成功后通知商家，回滚或重复付款不发送新单。
   final Map<String,Object> notification=new HashMap<>();
   notification.put("id",id.toString()); notification.put("number",o.getNumber()); notification.put("amount",o.getAmount()); notification.put("status",status);
@@ -53,7 +65,7 @@ public class WalletService {
   return result(id,status,after);
  }
  /** 用户可取消待支付/待接单订单；已支付订单必须原子退款，不能仅改状态。 */
- @Transactional
+ @Transactional(isolation=Isolation.READ_COMMITTED)
  public void cancel(Long id) {
   requireStudent(); Orders o=lockOrder(id);
   if(!Objects.equals(o.getUserId(),BaseContext.getThreadLocal())) throw new CustomException("无权取消此订单");
@@ -64,7 +76,7 @@ public class WalletService {
   must(jdbc.update("UPDATE orders SET status=6 WHERE id=?",id));
  }
  /** 商家/管理员退款；只有该商家的订单可以被操作，唯一退款流水保证幂等。 */
- @Transactional
+ @Transactional(isolation=Isolation.READ_COMMITTED)
  public Map<String,Object> refund(Long id,String reason) {
   Orders o=lockOrder(id); requireOperator(o);
   if(reason==null || reason.trim().isEmpty() || reason.length()>150) throw new CustomException("退款原因必须为1至150字");
@@ -105,7 +117,7 @@ public class WalletService {
   return result(null,null,after);
  }
  /** 状态变更和取消退款共用订单锁，防止付款/接单/退款互相覆盖。 */
- @Transactional
+ @Transactional(isolation=Isolation.READ_COMMITTED)
  public boolean transition(Long id,Integer target) {
   Orders o=lockOrder(id); requireOperator(o);
   if(target==null) throw new CustomException("缺少目标状态");
@@ -121,18 +133,67 @@ public class WalletService {
  private BigDecimal refundLocked(Orders o,String reason) {
   User u=lockUser(o.getUserId());
   if(ledgerCount(o.getId(),3)==1) return u.getBalance();
-  List<BigDecimal> payments=jdbc.query("SELECT amount FROM balance_record WHERE order_id=? AND type=2",(rs,n)->rs.getBigDecimal(1),o.getId());
-  if(payments.size()!=1) throw new CustomException("缺少唯一实扣流水，不能自动退款");
-  BigDecimal amount=payments.get(0).negate();
-  if(amount.signum()<0) throw new CustomException("支付流水异常");
+  BigDecimal original=paidAmount(o.getId());
+  BigDecimal amount=original.subtract(BigDecimal.valueOf(partials.refunded(o.getId()),2));
+  if(amount.signum()<0) throw new CustomException("累计退款超过实付金额");
   BigDecimal after=u.getBalance().add(amount);
   writeBalance(u.getId(),after); ledger(u,after,amount,3,o.getId(),reason,null);
-  must(jdbc.update("UPDATE orders SET refund_status=2,refund_reason=?,refund_amount=?,refund_time=NOW() WHERE id=?",reason,amount.multiply(new BigDecimal("100")),o.getId()));
+  must(jdbc.update("UPDATE orders SET refund_status=2,refund_reason=?,refund_amount=?,refund_time=NOW() WHERE id=?",reason,original.movePointRight(2),o.getId()));
   return after;
  }
  private void releaseCoupon(Orders o) {
+  if(couponOrder(o)) coupons.release(o);
   if(o.getUserCouponId()!=null) jdbc.update("UPDATE user_coupon SET status=0,used_time=NULL,order_id=NULL WHERE id=? AND order_id=? AND user_id=? AND status=1",o.getUserCouponId(),o.getId(),o.getUserId());
  }
+ @Transactional(isolation=Isolation.READ_COMMITTED)
+ public Map<String,Object> partialRefund(Long id,Refund request) {
+  Orders order=lockOrder(id);
+  requireOperator(order);
+  User user=lockUser(order.getUserId());
+  CouponRefundService.Partial plan=partials.prepare(order,request,paidAmount(id).movePointRight(2).longValueExact());
+  Long refundId=plan.getPreviousId();
+  if(refundId==null) {
+   BigDecimal amount=BigDecimal.valueOf(plan.getCents(),2);
+   BigDecimal balance=user.getBalance().add(amount);
+   writeBalance(user.getId(),balance);
+   long ledgerId=ledger(user,balance,amount,5,null,"订单 "+order.getNumber()+" 部分退款: "+plan.getReason(),null);
+   refundId=partials.save(id,ledgerId,plan);
+  }
+  Map<String,Object> result=new LinkedHashMap<>();
+  result.put("refundId",refundId);
+  result.put("orderId",id);
+  result.put("refundCents",plan.getCents());
+  return result;
+ }
+
+ @Transactional(isolation=Isolation.READ_COMMITTED)
+ public void expireCouponOrder(Long id) {
+  Orders order=lockOrder(id);
+  if(order.getStatus()!=1 || !couponOrder(order)) return;
+  lockUser(order.getUserId());
+  if(coupons.paymentProblem(order)!=null) failPending(order,"优惠券支付时限已过");
+ }
+
+ private Map<String,Object> failPending(Orders order,String reason) {
+  releaseCoupon(order);
+  must(jdbc.update("UPDATE orders SET status=6 WHERE id=? AND status=1",order.getId()));
+  Map<String,Object> result=new LinkedHashMap<>();
+  result.put("success",false);
+  result.put("message",reason);
+  return result;
+ }
+
+ private BigDecimal paidAmount(Long id) {
+  List<BigDecimal> payments=jdbc.query("SELECT amount FROM balance_record WHERE order_id=? AND type=2",
+   (rs,n)->rs.getBigDecimal(1),id);
+  if(payments.size()!=1 || payments.get(0).signum()>0) throw new CustomException("缺少有效实扣流水");
+  return payments.get(0).negate();
+ }
+
+ private boolean couponOrder(Orders order) {
+  return order.getUserCouponId()==null && order.getCouponAmount()!=null && order.getCouponAmount().signum()>0;
+ }
+
  private void requireStudent() { if(!BaseContext.isStudent()) throw new CustomException("仅学生可以操作个人钱包"); }
  private void requireOperator(Orders o) { if(!auth.canAccessMerchant(o.getMerchantId())) throw new CustomException("无权操作此订单"); }
  private Orders lockOrder(Long id) {
@@ -150,8 +211,10 @@ public class WalletService {
  }
  private void writeBalance(Long id,BigDecimal value) { must(jdbc.update("UPDATE user SET balance=? WHERE id=?",value,id)); }
  private void must(int rows) { if(rows!=1) throw new CustomException("数据已变化，请重试"); }
- private void ledger(User before,BigDecimal after,BigDecimal delta,int type,Long orderId,String reason,String key) {
-  must(jdbc.update("INSERT INTO balance_record (id,user_id,amount,type,balance_before,balance_after,description,order_id,operator_id,operator_type,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)",IdWorker.getId(),before.getId(),delta,type,before.getBalance(),after,reason,orderId,BaseContext.getThreadLocal(),BaseContext.getType(),key));
+ private long ledger(User before,BigDecimal after,BigDecimal delta,int type,Long orderId,String reason,String key) {
+  long id=IdWorker.getId();
+  must(jdbc.update("INSERT INTO balance_record (id,user_id,amount,type,balance_before,balance_after,description,order_id,operator_id,operator_type,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)",id,before.getId(),delta,type,before.getBalance(),after,reason,orderId,BaseContext.getThreadLocal(),BaseContext.getType(),key));
+  return id;
  }
  private Map<String,Object> result(Long id,Integer status,BigDecimal balance) {
   Map<String,Object> r=new HashMap<>(); r.put("orderId",id); r.put("status",status); r.put("balance",balance); r.put("success",true); return r;

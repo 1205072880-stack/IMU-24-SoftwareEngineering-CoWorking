@@ -23,6 +23,7 @@
           <el-menu-item index="/order"><span>订单查询</span></el-menu-item>
           <el-menu-item index="/canteen"><span>食堂管理</span></el-menu-item>
           <el-menu-item index="/forum"><span>论坛管理</span></el-menu-item>
+          <el-menu-item index="/coupons"><span>优惠券管理</span></el-menu-item>
         </el-menu>
       </el-aside>
 

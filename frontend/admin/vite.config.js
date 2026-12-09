@@ -6,9 +6,13 @@ import path from 'path'
 export default defineConfig({
   plugins: [vue()],
   resolve: {
+    dedupe: ['vue', 'echarts'],
     alias: {
       '@': path.resolve(__dirname, 'src')
     }
+  },
+  optimizeDeps: {
+    include: ['echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers']
   },
   server: {
     host: '127.0.0.1',

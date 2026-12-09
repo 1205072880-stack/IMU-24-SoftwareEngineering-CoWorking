@@ -53,6 +53,15 @@ public class AccessInterceptor implements HandlerInterceptor {
    return BaseContext.isStudent() || ("employee".equals(BaseContext.getType()) && oneOf(role,"admin","merchant"))
     || deny(response,403,"此账号没有论坛访问权限");
   }
+  if(c.equals("CouponStudentController")) {
+   return BaseContext.isStudent() || deny(response,403,"需要学生账号");
+  }
+  if(c.equals("CouponMarketingController")) {
+   if(!"employee".equals(BaseContext.getType())) return deny(response,403,"需要营销管理权限");
+   if("admin".equals(role)) return true;
+   return ("merchant".equals(role) && auth.getCurrentMerchantId()!=null && !m.equals("grant"))
+    || deny(response,403,"无权访问此营销接口");
+  }
   if("admin".equals(role)) return true;
   if(c.equals("CommonController") && m.equals("upload")) return true;
   if(c.equals("EmployeeController") && m.equals("logout") && "employee".equals(BaseContext.getType())) return true;
@@ -62,7 +71,7 @@ public class AccessInterceptor implements HandlerInterceptor {
    if(c.equals("OrderController") && oneOf(m,"page2","getById","updateOrderStatus")) return true;
    if(c.equals("MerchantController") && oneOf(m,"getByEmployeeId","update","updateStatus")) return true;
    if(c.equals("StatisticsController") && oneOf(m,"getMerchantOverview","getRevenueTrend","getTopDishes")) return true;
-   if(c.equals("PaymentController") && m.equals("refund")) return true;
+   if(c.equals("PaymentController") && oneOf(m,"refund","partialRefund")) return true;
   }
   if(BaseContext.isStudent()) {
    if(c.equals("UserAuthController") && oneOf(m,"getCurrentUser","logout")) return true;

@@ -4,7 +4,7 @@ export const session = {
   set: (token) => localStorage.setItem(KEY, token),
   clear: () => localStorage.removeItem(KEY),
 };
-export async function api(path, method = "GET", body) {
+export async function api(path, method = "GET", body, signal) {
   const token = session.get();
   const response = await fetch("/api" + path, {
     method,
@@ -14,8 +14,9 @@ export async function api(path, method = "GET", body) {
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
-  }).catch(() => {
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+  }).catch((error) => {
+    if (signal?.aborted) throw error;
     throw new Error("网络连接失败或请求超时，请检查连接并刷新订单确认操作结果");
   });
   if (response.status === 401) {

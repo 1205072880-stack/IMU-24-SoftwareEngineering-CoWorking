@@ -22,6 +22,7 @@
           <el-menu-item index="/user"><span>用户与钱包</span></el-menu-item>
           <el-menu-item index="/order"><span>订单查询</span></el-menu-item>
           <el-menu-item index="/canteen"><span>食堂管理</span></el-menu-item>
+          <el-menu-item index="/forum"><span>论坛管理</span></el-menu-item>
         </el-menu>
       </el-aside>
 
@@ -57,14 +58,17 @@
         </el-main>
       </el-container>
     </el-container>
+    <ForumLauncher role="admin" @manage="router.push('/forum')" />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { logoutApi } from '@/api/login'
 import { ElMessage } from 'element-plus'
+
+const ForumLauncher = defineAsyncComponent(() => import('../../../shared/forum/ForumLauncher.vue'))
 
 const route = useRoute()
 const router = useRouter()

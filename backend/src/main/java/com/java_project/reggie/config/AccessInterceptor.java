@@ -45,6 +45,14 @@ public class AccessInterceptor implements HandlerInterceptor {
   if(BaseContext.getThreadLocal()==null) return deny(response,401,"NOTLOGIN");
   // 第三步：管理员、商家、学生的访问范围分开；资源归属由业务层二次校验。
   String role=BaseContext.getRole();
+  if(c.equals("ForumAdminController")) {
+   return ("employee".equals(BaseContext.getType()) && "admin".equals(role))
+    || deny(response,403,"需要论坛管理权限");
+  }
+  if(c.equals("ForumController")) {
+   return BaseContext.isStudent() || ("employee".equals(BaseContext.getType()) && oneOf(role,"admin","merchant"))
+    || deny(response,403,"此账号没有论坛访问权限");
+  }
   if("admin".equals(role)) return true;
   if(c.equals("CommonController") && m.equals("upload")) return true;
   if(c.equals("EmployeeController") && m.equals("logout") && "employee".equals(BaseContext.getType())) return true;

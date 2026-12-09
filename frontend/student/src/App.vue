@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { api, session } from "./api";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
@@ -12,6 +12,8 @@ import "../../shared/graphite-tokens.css";
 import "./styles/menu-pilot.css";
 import "./styles/auth.css";
 import "./styles/student-glass.css";
+
+const ForumLauncher = defineAsyncComponent(() => import("../../shared/forum/ForumLauncher.vue"));
 
 const user = ref(null),
   tab = ref("menu"),
@@ -1118,6 +1120,7 @@ onUnmounted(() => {
       ><AppIcon name="arrow" />
     </button>
     <GlassConfirm v-if="pilot" ref="clearConfirmation" />
+    <ForumLauncher v-if="user" role="student" :get-token="session.get" :basket-visible="pilot" />
     <footer>
       <span class="footer-caption"
         >校园食堂订餐系统 · 学生 Web 端 · 到店自取</span

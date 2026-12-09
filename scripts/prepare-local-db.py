@@ -48,12 +48,23 @@ def prepare():
     if applied:
         assert applied == checksum, 'Applied migration changed; create a new migration instead'
         print(DB + ': V2 already applied; no changes')
+    else:
+        if query('SELECT phone FROM user GROUP BY phone HAVING COUNT(*)>1 LIMIT 1', DB):
+            raise RuntimeError('Duplicate phone numbers; resolve data before adding the unique constraint')
+        query(migration, DB)
+        query("INSERT INTO schema_migration(version,checksum) VALUES ('V2','" + checksum + "')", DB)
+        print(DB + ': baseline and V2 applied successfully')
+
+    forum = (ROOT / 'backend/sql/migrations/V3__canteen_forum.sql').read_text(encoding='utf-8')
+    checksum = hashlib.sha256(forum.encode()).hexdigest()
+    applied = query("SELECT checksum FROM schema_migration WHERE version='V3'", DB)
+    if applied:
+        assert applied == checksum, 'Applied migration changed; create a new migration instead'
+        print(DB + ': V3 already applied; no changes')
         return
-    if query('SELECT phone FROM user GROUP BY phone HAVING COUNT(*)>1 LIMIT 1', DB):
-        raise RuntimeError('Duplicate phone numbers; resolve data before adding the unique constraint')
-    query(migration, DB)
-    query("INSERT INTO schema_migration(version,checksum) VALUES ('V2','" + checksum + "')", DB)
-    print(DB + ': baseline and V2 applied successfully')
+    query(forum, DB)
+    query("INSERT INTO schema_migration(version,checksum) VALUES ('V3','" + checksum + "')", DB)
+    print(DB + ': V3 forum tables created successfully')
 
 
 if __name__ == '__main__':

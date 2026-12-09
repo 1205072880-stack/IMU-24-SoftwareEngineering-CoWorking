@@ -4,7 +4,8 @@ const router = createRouter({history: createWebHistory(), routes: [{ path: '/log
 { path: '/', component: Layout, redirect: '/dashboard', children: [{ path: 'dashboard', component: () => import('@/views/workbench/index.vue'), meta: {title: '工作台'} },
 { path: 'user', component: () => import('@/views/user/index.vue'), meta: { title: '用户与钱包' } },
 { path: 'order', component: () => import('@/views/order/index.vue'), meta: { title: '订单查询' } },
-{ path: 'canteen', component: () => import('@/views/canteen/index.vue'), meta: { title: '食堂管理' } }] },
+{ path: 'canteen', component: () => import('@/views/canteen/index.vue'), meta: { title: '食堂管理' } },
+{ path: 'forum', component: () => import('@/views/forum/index.vue'), meta: { title: '论坛管理' } }] },
 { path: '/:pathMatch(.*)*', redirect: '/dashboard' }]})
 router.beforeEach((to) => {
   if (to.path === '/login') return true

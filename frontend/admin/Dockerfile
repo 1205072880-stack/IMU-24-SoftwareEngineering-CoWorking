@@ -1,16 +1,15 @@
 # ============================================
 # 构建阶段
 # ============================================
-FROM docker.m.daocloud.io/library/node:16-alpine AS builder
+FROM docker.m.daocloud.io/library/node:22-alpine AS builder
 
-WORKDIR /app
+WORKDIR /app/admin
 
-# 复制package.json并安装依赖
-COPY package*.json ./
-RUN npm install --registry=https://registry.npmmirror.com
+COPY admin/package*.json ./
+RUN npm ci --registry=https://registry.npmmirror.com
 
-# 复制源代码并构建
-COPY . .
+COPY admin/ ./
+COPY shared/ /app/shared/
 RUN npm run build
 
 # ============================================
@@ -24,10 +23,10 @@ RUN apk add --no-cache tzdata \
     && echo "Asia/Shanghai" > /etc/timezone
 
 # 复制构建产物
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=builder /app/admin/dist /usr/share/nginx/html
 
 # 复制nginx配置
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY admin/nginx.conf /etc/nginx/conf.d/default.conf
 
 # 暴露端口
 EXPOSE 80

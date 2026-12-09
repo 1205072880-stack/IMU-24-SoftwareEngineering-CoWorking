@@ -58,16 +58,19 @@
         </el-main>
       </el-container>
     </el-container>
+    <ForumLauncher role="merchant" />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { logoutApi } from '@/api/login'
 import { ElMessage } from 'element-plus'
 import orderWebSocket from '@/utils/websocket'
 import { getMerchantByEmployeeId } from '@/api/merchant'
+
+const ForumLauncher = defineAsyncComponent(() => import('../../../shared/forum/ForumLauncher.vue'))
 
 const route = useRoute()
 const router = useRouter()

@@ -90,8 +90,8 @@ services:
   # ============================================
   admin-frontend:
     build:
-      context: ./frontend/admin
-      dockerfile: Dockerfile
+      context: ./frontend
+      dockerfile: admin/Dockerfile
     container_name: canteen-admin
     ports:
       - "127.0.0.1:3000:80"
@@ -106,8 +106,8 @@ services:
   # ============================================
   merchant-frontend:
     build:
-      context: ./frontend/merchant
-      dockerfile: Dockerfile
+      context: ./frontend
+      dockerfile: merchant/Dockerfile
     container_name: canteen-merchant
     ports:
       - "127.0.0.1:3001:80"

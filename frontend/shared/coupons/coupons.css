@@ -83,7 +83,20 @@
 .coupon-theme .coupon-tabs button, .coupon-marketing .coupon-tabs button { background: transparent; border-color: transparent; color: var(--cp-muted); }
 .coupon-theme .coupon-tabs button[aria-pressed="true"], .coupon-marketing .coupon-tabs button[aria-pressed="true"] { background: var(--cp-tint); color: var(--cp-active); border-color: var(--cp-line); }
 .coupon-toolbar { display: flex; align-items: center; gap: 8px 14px; justify-content: space-between; flex-wrap: wrap; padding: 10px; margin-bottom: 14px; }
-.student-coupons .heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.student-coupons .heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--cp-line);
+  border-radius: 14px;
+  background: var(--cp-surface);
+}
+.student-coupons .coupon-feedback:not(.coupon-error) {
+  background: linear-gradient(var(--cp-mint-tint), var(--cp-mint-tint)), var(--cp-surface);
+}
 .coupon-view-tabs { padding: 4px; border: 1px solid var(--cp-line); border-radius: 12px; background: var(--cp-field); }
 .coupon-view-tabs .app-icon { width: 17px; height: 17px; }
 .coupon-window-offers { margin: 0 0 13px; }

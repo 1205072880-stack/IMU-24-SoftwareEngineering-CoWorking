@@ -1,16 +1,27 @@
 # 校园订餐系统
 
-校园订餐系统提供学生、管理员和商家三个 Web 入口。学生在线点餐并用本地钱包付款，商家出餐后由学生到窗口自取。系统还提供平台券、商家券和食堂论坛。钱包余额用于课程演示，三端都可在浏览器使用。
+校园订餐系统提供学生、商家和管理员三个 Web 入口。学生在线点餐、用校园钱包付款，商家出餐后由学生到窗口自取。三端使用同一套后端和数据库，钱包使用本机课程演示余额。
 
-| 页面 | 本机地址 | 源码 |
+| 页面 | [启动后在本机打开](#windows-本机运行) | 源码 |
 | --- | --- | --- |
 | 学生端 | http://127.0.0.1:3002 | `frontend/student` |
 | 商家端 | http://127.0.0.1:3001 | `frontend/merchant` |
 | 管理端 | http://127.0.0.1:3000 | `frontend/admin` |
 
+## 系统特色
+
+| 特色 | 实际使用场景 |
+| --- | --- |
+| 按食堂和窗口点餐 | 学生从指定窗口选菜或套餐，下单后跟踪接单、制作、出餐和取餐进度。商家核对完整订单号后确认取餐。 |
+| 平台券与商家券 | 管理员和窗口各自发券。结算时系统按门槛、适用餐品和叠加规则推荐最省的可用组合，学生可以换券。商家和管理员可查领取、核销与优惠承担。 |
+| 校园钱包与订单对账 | 管理员调整演示余额需填写原因。扣款、拒单退款和符合条件的按餐品部分退款可在钱包流水中核对。 |
+| 三端共用的食堂论坛 | 学生和商家可在点餐或管理页面直接打开论坛，发图文、回复和收藏，关闭后继续原来的操作。管理员能处理举报、置顶帖子和管理禁言。 |
+| 内蒙古大学校园界面 | 学生端以校园图片为背景，使用可随鼠标移动改变高光的玻璃卡片。选餐、订单和钱包共享导航。 |
+| 独立的三角色演示环境 | 首次配置会生成演示食堂、两家窗口、随机的三类账号和学生余额。可现场演示完整点餐流程，或注册新账号体验余额不足。 |
+
 ## 系统功能与使用流程
 
-三端使用同一个后端和数据库。首次体验请先按下文启动系统并生成演示账号。管理员和商家同时登录时，请分别使用不同浏览器，或分别使用普通窗口和无痕窗口，避免员工登录会话互相覆盖。
+首次体验请先按下文启动系统并生成演示账号。管理员和商家同时登录时，请分别使用不同浏览器，或分别使用普通窗口和无痕窗口，避免员工登录会话互相覆盖。
 
 ### 学生端
 
@@ -43,97 +54,87 @@
 
 ### 三端协作示例
 
-在「答辩演示食堂」的「答辩·家常饭窗口」演示一笔用券订单。管理员先确认学生钱包有余额，商家创建并发布本店「满 ¥30 减 ¥5」券。学生领券后，将两份 ¥16 的宫保鸡丁饭加入购物车，仅选中这张券，确认实付 ¥27 后下单并用钱包付款。商家接单、出餐、核对订单号后确认取餐。学生可以查看订单和扣款，商家与管理员可以查看对应的核销记录。
+在「答辩演示食堂」的「答辩·家常饭窗口」演示一笔用券订单。商家在「营销管理」创建并发布全店「满 ¥30 减 ¥5」券，领取期设为包含当前时间。使用「答辩·正常余额学生」领券，将两份 ¥16 的「答辩·宫保鸡丁饭」加入购物车，仅选这张券。确认实付 ¥27 后下单并用钱包付款。商家接单、出餐、核对订单号后确认取餐。学生可以查看订单和扣款，商家与管理员可以查看对应的核销记录。
 
 ## Windows 本机运行
 
-前端使用 Vue 3 和 Vite，后端使用 Java 8、Spring Boot 2.4 和 Maven，数据库使用 MySQL 8。以下命令在 Windows PowerShell 中运行，下载代码后的步骤均在项目根目录执行。
+以下命令在 Windows PowerShell 中运行，下载代码后均在项目根目录执行。三个 Web 地址都指向运行服务的那台电脑，每位队友在自己的电脑上启动后都使用表中的相同地址，各自使用本机数据库。
 
 ### 1. 安装环境并下载代码
 
-安装 Git、JDK 8、Maven 3.6+、MySQL 8、Python 3 和 Node.js 22.12+（或兼容 Vite 8 的更新版本）。确保 `git`、`mvn.cmd`、`mysql.exe`、`python`、`node` 和 `npm.cmd` 在 PATH 中，`JAVA_HOME` 指向 **JDK 8 安装目录**，而不是 `bin` 目录。
+| 环境 | 安装与配置 |
+| --- | --- |
+| Git | 安装 Git for Windows，让 PowerShell 可以执行 `git`。[官方下载](https://git-scm.com/install/windows) |
+| JDK 8 | 安装包含 `bin\javac.exe` 的 JDK 8，将 `JAVA_HOME` 设置为 JDK 安装目录。[Temurin JDK 8](https://adoptium.net/temurin/releases/?version=8) |
+| Maven 3.6+ | 解压后将 Maven 的 `bin` 目录加入 PATH。[Apache Maven 安装指南](https://maven.apache.org/install.html) |
+| MySQL 8.0 | 安装 **MySQL Server** 和命令行客户端，配置 TCP 端口 `3306` 与本机 root 密码，并启动 MySQL 服务。[MySQL Community Installer](https://dev.mysql.com/downloads/installer/) |
+| Python 3.8+ | 安装 Python 3，并让 `python.exe` 可以从 PATH 找到。[Python Windows 下载](https://www.python.org/downloads/windows/) |
+| Node.js 22.12+ | 可选 Node.js 24 LTS，保留安装程序默认提供的 npm。[Node.js 下载](https://nodejs.org/en/download) |
+
+在 Windows 搜索「编辑帐户的环境变量」，在用户变量中添加 `JAVA_HOME`，再按上表编辑 `Path`。重新打开 PowerShell，运行下列命令确认 Maven 使用 Java `1.8`，再克隆项目。
 
 ```powershell
-git clone https://github.com/1205072880-stack/IMU-24-SoftwareEngineering-CoWorking.git
-cd IMU-24-SoftwareEngineering-CoWorking
-java -version
+git --version
 mvn.cmd -version
-mysql.exe --version
-python --version
+python.exe --version
 node --version
 npm.cmd --version
+git clone https://github.com/1205072880-stack/IMU-24-SoftwareEngineering-CoWorking.git
+cd IMU-24-SoftwareEngineering-CoWorking
 ```
 
-后端构建时如果 `mvn.cmd -version` 显示的 Java 版本不是 8，请先修正 `JAVA_HOME`，并重新打开 PowerShell。启动脚本也会从 `$env:JAVA_HOME\bin\java.exe` 运行后端。
+### 2. 首次配置、构建与启动
 
-### 2. 配置本机参数并初始化独立数据库
-
-先启动本机 MySQL 服务。在项目根目录运行下面的 PowerShell 命令，输入本机 MySQL root 密码。配置只保存在被 Git 忽略的 `.local/runtime.json` 中；不要上传或转发它。数据库名形如 `campus_repair_20261108`，与已有的 `reggie` 库分开。
+确认 MySQL 服务已运行。在项目根目录执行下面的命令，按提示输入安装 MySQL 时设置的本机 root 密码。输入过程隐藏密码。首次构建需要联网下载 npm 和 Maven 依赖。
 
 ```powershell
-New-Item -ItemType Directory -Force .local | Out-Null
-$dbPassword = Read-Host '请输入本机 MySQL root 密码'
-$config = @{
-  database = ('campus_repair_' + (Get-Date -Format 'yyyyMMdd'))
-  username = 'root'
-  password = $dbPassword
-  jwtSecret = ([guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N'))
-  mysqlExecutable = (Get-Command mysql.exe).Source
-} | ConvertTo-Json
-[System.IO.File]::WriteAllText(
-  (Join-Path (Resolve-Path .local).Path 'runtime.json'),
-  $config,
-  (New-Object System.Text.UTF8Encoding($false))
-)
-Remove-Variable dbPassword, config
-python scripts/prepare-local-db.py
+.\setup-local.bat
 ```
 
-数据库脚本会把 `backend/sql/reggie.sql` 导入到**尚不存在的独立测试库**，再依次应用 V2 钱包、V3 论坛和 V4 优惠券迁移。重复执行时会检查迁移标记，不会重建已有测试库。如果提示目标库已经存在却没有标记，请先核对库名，不要直接清库或重新导入。脚本连接本机 `127.0.0.1:3306`；三个前端通过 Vite 代理访问本机 `8080` 后端。
+脚本会在 `127.0.0.1:3306` 上创建独立数据库（`campus_repair_` 加 8 位数字），应用钱包、论坛和优惠券迁移，按锁文件安装三端依赖，运行后端测试，然后启动服务并生成演示账号。已有 `.local/runtime.json` 时继续使用原来的独立库，仅应用尚未执行的迁移。数据库密码、会话签名密钥、账号、日志和用户上传都保存在 Git 忽略的 `.local/`。
 
-### 3. 安装依赖并构建
+脚本会查找 PATH 及 MySQL 的常用安装位置。如果首次配置提示找不到客户端，指定自己电脑上的实际路径后重试。
 
 ```powershell
-npm.cmd --prefix frontend/student ci
-npm.cmd --prefix frontend/merchant ci
-npm.cmd --prefix frontend/admin ci
-mvn.cmd -f backend/pom.xml clean verify
+.\setup-local.bat -MysqlExecutable "D:\MySQL\bin\mysql.exe"
 ```
 
-第一次安装需要网络下载依赖。`verify` 会运行后端测试并生成 `backend/target/reggie-1.0-SNAPSHOT.jar`。三个前端启动时由 Vite 提供开发页面；如需检查生产构建，可分别运行 `npm.cmd --prefix frontend/student run build`、`npm.cmd --prefix frontend/merchant run build`、`npm.cmd --prefix frontend/admin run build`。
+### 3. 打开页面并体验
 
-### 4. 启动并生成本机演示账号
+看到 `Setup complete` 后，在 VS Code 中打开项目根目录下的 **`.local/答辩演示账号.md`**，按身份复制账号、密码并访问对应的本机页面。
 
-```powershell
-.\start-local.bat
-python scripts/prepare-defense-demo.py
-```
+- **学生端** `http://127.0.0.1:3002`。选择「答辩·正常余额学生」和「答辩演示食堂」，可用初始的 ¥300 测试点餐。
+- **商家端** `http://127.0.0.1:3001`。用学生下单窗口对应的商家账号接单和确认取餐。
+- **管理端** `http://127.0.0.1:3000`。用演示管理员账号查看用户、钱包、订单和运营数据。与商家同时操作时，使用不同的浏览器会话。
 
-先等待启动脚本提示三个 Web 页面和后端已经就绪，再运行第二条命令。演示脚本只向当前独立测试库追加一组食堂、窗口、餐品和账号，并通过管理员接口初始化演示钱包余额；重复运行会复用本机清单。管理员、商家、学生的随机账号和密码保存在 **`.local/答辩演示账号.md`**，不会上传 GitHub。请按上表地址在本机浏览器打开并登录，也可以在学生端自行注册手机号和密码。新注册学生的初始钱包余额为 0，可由演示管理员在用户管理页调整。
-
-停止本项目启动的进程：
+### 日常启停与升级
 
 ```powershell
 .\stop-local.bat
+.\start-local.bat
 ```
 
-启动脚本检查端口 `8080`、`3000`、`3001`、`3002`，不会停止其他程序。如果提示端口占用，先确认是否已启动本项目；启动失败时查看 `.local/logs/`。后端代码更新后，先运行 `stop-local.bat`，重新执行 `mvn.cmd -f backend/pom.xml clean verify`，再启动。前端依赖更新后重新执行对应目录的 `npm.cmd --prefix ... ci`。
+先确认 MySQL 服务正在运行，再启动项目。停止脚本按当前检出的进程记录停止三个前端和后端，MySQL 服务会继续运行。
 
-这些 `127.0.0.1` 地址仅供运行项目的**那台电脑**访问。把代码上传 GitHub 只是共享源码，不会自动部署网站或共享本机数据库。
-
-### 已有本机环境如何升级
-
-已在本地 `main` 分支的队友，可在项目根目录停止服务、拉取新版、迁移现有独立数据库，再重建和启动。
+在本地 `main` 分支更新时，停止服务、快进拉取并重新运行配置脚本。它会为现有独立库补迁移，重新安装依赖和构建，并复用已有演示账号与钱包余额。
 
 ```powershell
 .\stop-local.bat
 git pull --ff-only origin main
-python scripts/prepare-local-db.py
-mvn.cmd -f backend/pom.xml clean verify
-.\start-local.bat
+.\setup-local.bat
 ```
 
-继续使用现有的 `.local/runtime.json`。V3 增加论坛表，V4 增加优惠券表，重复执行会检查迁移记录。Docker 数据卷的升级方法见下方模块文档。
+### 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| Maven 输出的 Java 版本与 JDK 8 不一致 | 检查 `JAVA_HOME` 是否指向 JDK 安装目录，重新打开 PowerShell 后运行 `mvn.cmd -version`。 |
+| MySQL 连接失败或提示 `Access denied` | 在 Windows 服务中确认 MySQL 正在运行且监听 `3306`，核对本机账号和密码。初次输入错误时直接重跑配置。如果后来修改了 MySQL 密码，在 `.local/runtime.json` 中同步更新。 |
+| 首次配置提示新库名已被使用 | 再运行一次 `setup-local.bat`，脚本会重新生成库名。 |
+| 提示端口被占用 | 项目需要 `8080`、`3000`、`3001`、`3002`。先运行 `stop-local.bat`，如仍占用，确认归属后关闭对应程序。 |
+| 提示数据库缺少迁移标记 | 保留现有库，核对 `.local/runtime.json` 中的数据库名。需要全新的演示环境时，在另一个检出目录运行首次配置。 |
+| 构建或服务启动失败 | 查看终端第一条报错和 `.local/logs/`。下载失败时检查 npm 与 Maven Central 的访问，再运行一次配置脚本。 |
+| 管理端和商家端同时使用时出现 401 | 在不同浏览器里分别登录，或分别使用普通窗口和无痕窗口，然后重新登录。 |
 
 ## 开发资料
 

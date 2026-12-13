@@ -2,6 +2,7 @@ package com.java_project.reggie.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.java_project.reggie.entity.Category;
+import com.java_project.reggie.dto.DishBudget;
 import com.java_project.reggie.entity.Dish;
 import com.java_project.reggie.entity.DishFlavor;
 import com.java_project.reggie.service.*;
@@ -9,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -36,7 +36,7 @@ public class AIRecommendServiceImpl implements AIRecommendService {
 
     // 模型只参与理解需求。价格、窗口和跳转 ID 均由数据库提供。
     @Override
-    public List<Dish> searchRelevantDishes(String userQuery, Map<String,Object> intent) {
+    public List<Dish> searchRelevantDishes(String userQuery, Map<String,Object> intent, DishBudget budget) {
         LambdaQueryWrapper<Dish> query = new LambdaQueryWrapper<Dish>()
                 .eq(Dish::getStatus, 1).gt(Dish::getStock, 0)
                 .apply("COALESCE(is_deleted,0)=0")
@@ -44,8 +44,10 @@ public class AIRecommendServiceImpl implements AIRecommendService {
                         "WHERE m.status=1 AND c.status=1 AND NOT EXISTS (SELECT 1 FROM canteen_config cfg " +
                         "WHERE cfg.canteen_id=c.id AND cfg.is_teacher_only=1)")
                 .orderByAsc(Dish::getPrice, Dish::getId);
-        java.util.regex.Matcher budget = java.util.regex.Pattern.compile("(\\d{1,5}(?:\\.\\d{1,2})?)\\s*(?:元|块|以内|以下)").matcher(userQuery);
-        if (budget.find()) query.le(Dish::getPrice, new BigDecimal(budget.group(1)).movePointRight(2));
+        if (budget.getMin() != null) query.ge(Dish::getPrice, budget.getMin());
+        if (budget.getMax() != null) query.le(Dish::getPrice, budget.getMax());
+        if (budget.isPriceOnly()) return dishService.list(query.last("LIMIT 5"));
+
         String terms = userQuery + " " + intent.get("keywords") + " " + intent.get("taste") +
                 " " + intent.get("category") + " " + intent.get("healthPreference");
         String preferences = userQuery + " " + intent.get("restrictions");
@@ -77,7 +79,7 @@ public class AIRecommendServiceImpl implements AIRecommendService {
             if (terms.matches(".*[酸甜].*") && name.matches(".*(糖醋|番茄|酸|甜).*")) score += 4;
             for (String key : Arrays.asList("鸡","牛","鱼","虾","蛋","汤","粥","粉","饮","饺","土豆","豆腐","红烧"))
                 if (terms.contains(key) && name.contains(key)) score += 2;
-            if (score>0 || cheap || userQuery.matches(".*(随便|推荐几个|吃什么|都行|不限).*") || userQuery.matches("[0-9元块以内以下预算 ]+")) {
+            if (score>0 || cheap || userQuery.matches(".*(随便|推荐几个|吃什么|都行|不限).*")) {
                 matches.add(dish);
                 scores.put(dish.getId(),score);
             }

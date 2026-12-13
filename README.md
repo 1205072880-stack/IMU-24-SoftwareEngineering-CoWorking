@@ -63,7 +63,7 @@
 ### 智能点餐与自动完成
 
 - 默认使用「本地菜单匹配」，不需要密钥。口味判断来自菜名和描述，涉及过敏请先咨询窗口。模型模式只解析用户输入的偏好，价格、餐品、窗口与跳转目标均取自当前数据库。演示菜单的缺图餐品使用生成的示意图，商家上传的图片优先显示。
-- 使用已获授权的兼容模型时，在启动后端的 Windows 环境设置四个环境变量。将 `DOUBAO_ENABLED` 设为 `true`，另设 `DOUBAO_API_URL`（完整 HTTPS Chat Completions 地址）、`DOUBAO_MODEL`（模型或接入点 ID）、`DOUBAO_API_KEY`（服务密钥）。重新启动项目后生效。密钥只保存在本机，切勿提交到 Git。启用后用户输入将发送给模型提供方，费用按所选服务规则计算。未配置、超时或解析失败时自动切回本地匹配。
+- 如需让模型理解口味和忌口，参见[配置 DeepSeek API](#配置-deepseek-api)。只问价格时，系统直接查询在售菜单。
 - 后端每 30 秒检查一次待取餐订单。关掉浏览器不影响计时。后端停机时暂停检查，恢复后补处理。旧订单没有出餐时间时只允许学生手动确认。已完成、已取消的订单不再自动处理。
 
 ## Windows 本机运行
@@ -133,6 +133,67 @@ cd IMU-24-SoftwareEngineering-CoWorking
 git pull --ff-only origin main
 .\setup-local.bat
 ```
+
+### 配置 DeepSeek API
+
+**可选步骤。** 没有密钥也能使用本地菜单匹配。启用后，后端会把需要解析的点餐偏好发给 DeepSeek，调用可能产生费用。请勿在提问中包含个人敏感信息。
+
+#### 1. 核对后端配置
+
+打开 [application.yml](backend/src/main/resources/application.yml)，找到顶层的 `doubao:`。这是项目沿用的配置名，实际调用地址由 `api-url` 决定。已有以下配置就直接进入第 2 步。如果下载的旧版还写着 `DOUBAO_ENABLED` 等变量，请用下面这段替换原来的整个 `doubao:` 配置块，保留其他配置。
+
+```yaml
+doubao:
+  enabled: true
+  api-key: ${DEEPSEEK_API_KEY:}
+  api-url: https://api.deepseek.com/chat/completions
+  model: deepseek-flash
+```
+
+**原样保留 `${DEEPSEEK_API_KEY:}`，包括冒号和花括号。** 后端从启动进程的环境变量读取密钥。未设置时，冒号后的空值让系统自动使用本地匹配。接口地址和模型名见 [DeepSeek 官方调用示例](https://api-docs.deepseek.com/zh-cn/)。
+
+#### 2. 在 Windows 保存密钥
+
+1. 登录 [DeepSeek 开放平台](https://platform.deepseek.com/api_keys)，创建并复制自己的 API Key。
+2. 按 `Win + S` 搜索「编辑帐户的环境变量」，在上方「用户变量」中点击「新建」。已有同名变量时选择「编辑」。
+3. 变量名填 `DEEPSEEK_API_KEY`，变量值只粘贴密钥本身，不加引号或 `Bearer` 前缀。逐层点击「确定」。不要把密钥写进源码、README 或提交到 Git。
+4. 从开始菜单重新打开 PowerShell，进入项目根目录。如果使用 VS Code 内置终端，先完全退出并重新打开 VS Code。运行以下命令，只检查是否读到值，不会打印密钥。
+
+```powershell
+-not [string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)
+```
+
+返回 `True` 表示当前终端已读到非空值。返回 `False` 时，先检查变量名和终端是否已重新打开。
+
+#### 3. 让配置生效
+
+首次安装且还没执行过 `.\setup-local.bat` 时，直接按前面的首次配置步骤操作，脚本会构建并启动项目。已安装的项目按本次改动选择以下一种方式。
+
+**只新增或更换了密钥**，且当前 JAR 已包含第 1 步的配置，在刚打开的 PowerShell 中重启项目即可。
+
+```powershell
+.\stop-local.bat
+.\start-local.bat
+```
+
+**改过 `application.yml` 或后端 Java 代码**，需要重新打包。`start-local.bat` 直接运行 `backend/target/reggie-1.0-SNAPSHOT.jar`，单独重启仍会加载旧配置。请在项目根目录逐行执行，看到 `BUILD SUCCESS` 后再启动。
+
+```powershell
+.\stop-local.bat
+mvn.cmd -f backend/pom.xml clean verify
+.\start-local.bat
+```
+
+#### 4. 在学生端验证
+
+登录[学生端](http://127.0.0.1:3002)，打开「智能点餐」，发送一条新消息，查看这次回复旁边的标识。
+
+| 测试输入 | 预期结果 |
+| --- | --- |
+| 想吃清淡的饭 | 显示「AI 解析偏好」表示模型调用和解析成功。是否有推荐卡片取决于在售菜单。 |
+| 50 元以上的菜 | 当前版本直接查在售菜单，显示「本地菜单匹配」，不调用模型。结果包含单价等于 50 元的菜，按价格从低到高最多展示 5 道。 |
+
+如果口味提问也一直显示「本地菜单匹配」，先确认第 2 步返回 `True`，再确认修改配置后已重新打包。仍未生效时，检查密钥是否有效、账户余额、网络连接和 `.local/logs/backend.log`。请求超时或模型回复无法解析时，系统也会自动使用本地匹配。
 
 ### 常见问题
 

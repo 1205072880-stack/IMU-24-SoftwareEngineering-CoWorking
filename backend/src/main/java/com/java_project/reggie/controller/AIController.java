@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.java_project.reggie.common.BaseContext;
 import com.java_project.reggie.common.R;
 import com.java_project.reggie.entity.AiChatHistory;
+import com.java_project.reggie.dto.DishBudget;
 import com.java_project.reggie.entity.Dish;
 import com.java_project.reggie.entity.Merchant;
 import com.java_project.reggie.service.*;
@@ -38,8 +39,11 @@ public class AIController {
     public R<Map<String,Object>> chat(@RequestBody Map<String,String> body) throws JsonProcessingException {
         String message = Objects.toString(body.get("message"),"").trim();
         if (message.isEmpty() || message.length()>200) return R.error("请输入 1 至 200 字的点餐偏好");
-        Map<String,Object> intent = llm.parseUserIntent(message);
-        List<Dish> matches = recommendations.searchRelevantDishes(message, intent);
+        DishBudget budget = DishBudget.parse(message);
+        // 单纯查价直接由数据库回答，避免模型误读比较方向或产生额外调用。
+        Map<String,Object> intent = budget.isPriceOnly()
+                ? Collections.singletonMap("source", "local") : llm.parseUserIntent(message);
+        List<Dish> matches = recommendations.searchRelevantDishes(message, intent, budget);
         List<Map<String,Object>> cards = new ArrayList<>();
         Map<String,Object> flavors = new LinkedHashMap<>();
         List<String> restrictions = restrictions(intent);
@@ -62,8 +66,14 @@ public class AIController {
                     flavors.put(dish.getId().toString(), recommendations.matchFlavorOptions(dish.getId(),restrictions));
             }
         }
-        String answer = cards.isEmpty() ? "没找到符合条件的在售餐品。试试放宽预算，或换一种口味。"
-                : "可以试试" + cards.get(0).get("name") + "。选中餐品就能前往对应窗口，查看口味和价格。";
+        String answer;
+        if (budget.isPriceOnly()) {
+            answer = cards.isEmpty() ? "当前没有符合这个价格条件的在售菜品。可以换个价格范围再试试。"
+                    : "按价格从低到高，给你找到了以下 " + cards.size() + " 道菜。点击菜品可以前往对应窗口。";
+        } else {
+            answer = cards.isEmpty() ? "没找到符合条件的在售餐品。试试放宽预算，或换一种口味。"
+                    : "可以试试" + cards.get(0).get("name") + "。选中餐品就能前往对应窗口，查看口味和价格。";
+        }
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("answer",answer);
         result.put("source",intent.get("source"));

@@ -32,10 +32,10 @@ reggie:
 security:
   jwt-secret: ${JWT_SECRET}
 doubao:
-  enabled: ${DOUBAO_ENABLED:false}
-  api-key: ${DOUBAO_API_KEY:}
-  api-url: ${DOUBAO_API_URL:}
-  model: ${DOUBAO_MODEL:}
+  enabled: true
+  api-key: ${DEEPSEEK_API_KEY:}
+  api-url: https://api.deepseek.com/chat/completions
+  model: deepseek-flash
 logging:
   level:
     root: INFO

@@ -50,6 +50,7 @@ class OrderWebSocket {
     }
 
     this.ws.onmessage = (event) => {
+      if (event.data === "pong") return
       try {
         const data = JSON.parse(event.data)
         this.handleMessage(data)
@@ -62,7 +63,7 @@ class OrderWebSocket {
       console.error('WebSocket错误:', error)
     }
 
-    this.ws.onclose = () => {
+    this.ws.onclose = event => {
       console.log('WebSocket连接关闭')
       this.stopHeartbeat()
       
@@ -71,7 +72,7 @@ class OrderWebSocket {
       }
 
       // 非手动关闭时自动重连
-      if (!this.isManualClose) {
+      if (!this.isManualClose && event.code !== 1008) {
         this.scheduleReconnect()
       }
     }
@@ -103,13 +104,13 @@ class OrderWebSocket {
     
     ElNotification({
       title: '新订单通知',
-      message: `${orderType}订单号: ${orderData.orderNumber}\n金额: ¥${amount}\n客户: ${orderData.userName}`,
+      message: orderType + '订单号 ' + (orderData.number || orderData.id) + ' · ¥' + amount,
       type: 'success',
       duration: 10000,
       position: 'top-right',
       onClick: () => {
         // 可以跳转到订单详情页
-        window.location.href = '/#/order'
+        window.location.href = '/order'
       }
     })
 
@@ -119,10 +120,19 @@ class OrderWebSocket {
 
   playNotificationSound() {
     try {
-      const audio = new Audio('/notification.mp3')
-      audio.play().catch(err => {
-        console.log('播放提示音失败:', err)
-      })
+      // 在浏览器允许播放时合成短提示音，不依赖外部音频文件。
+      if (!window.AudioContext || !navigator.userActivation?.hasBeenActive) return
+      const audio = new AudioContext()
+      const tone = audio.createOscillator()
+      const volume = audio.createGain()
+      const start = audio.currentTime
+      tone.frequency.value = 740
+      volume.gain.setValueAtTime(0.045, start)
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.36)
+      tone.connect(volume).connect(audio.destination)
+      tone.onended = () => audio.close()
+      tone.start()
+      tone.stop(start + 0.38)
     } catch (error) {
       console.log('提示音加载失败:', error)
     }

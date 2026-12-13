@@ -353,7 +353,8 @@ async function main() {
     const zero=await submit(poor,[freeTicket],0);
     await success(pay(poor,zero.id));
     assert.equal(await balance(poor),0);
-    await success(poor.api.put("/api/order/cancel/"+zero.id));
+    await failure(poor.api.put("/api/order/cancel/"+zero.id),/商家/);
+    await success(ma.post(url("merchant","/payment/refund/"+zero.id),{data:{reason:"零元订单协商取消"}}));
     pending.delete(zero.id);
     await assertState(poor,freeTicket,"available");
 

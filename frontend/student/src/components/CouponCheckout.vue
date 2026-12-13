@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
       <div class="coupon-payable"><dt>预计实付</dt><dd :key="applied.payableCents">¥{{ yuan(applied.payableCents) }}</dd></div>
     </dl>
     <Teleport to="body">
-      <dialog ref="dialog" class="graphite-theme coupon-theme coupon-dialog" :class="{ 'coupon-closing': closing }" aria-labelledby="coupon-select-title"
+      <dialog ref="dialog" class="coupon-theme coupon-dialog" :class="{ 'coupon-closing': closing }" aria-labelledby="coupon-select-title"
               @cancel.prevent="close" @click.self="close">
         <div class="coupon-dialog-inner">
           <header><div><h2 id="coupon-select-title">选择订单优惠</h2><p>每单可各选一张平台券和商家券，叠加以两张券的规则为准。</p></div>

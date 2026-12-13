@@ -1,1 +1,12 @@
-<template><section style="padding:24px"><h1>管理员工作台</h1><p style="color:#667085;margin-bottom:28px">校园食堂订餐 · 钱包支付 · 到店自取</p><el-row :gutter="20"><el-col :span="8"><el-card shadow="hover"><h2>用户与钱包</h2><el-button type="primary" @click="$router.push('/user')">进入用户与钱包</el-button></el-card></el-col><el-col :span="8"><el-card shadow="hover"><h2>订单查询</h2><el-button type="primary" @click="$router.push('/order')">进入订单查询</el-button></el-card></el-col><el-col :span="8"><el-card shadow="hover"><h2>食堂管理</h2><el-button type="primary" @click="$router.push('/canteen')">进入食堂管理</el-button></el-card></el-col></el-row></section></template>
+<script setup>
+import StaffWorkbench from '../../../../shared/components/StaffWorkbench.vue'
+const items = [
+  ['user','用户与钱包','Wallet','调整学生余额，查看收支明细'],
+  ['order','订单查询','Tickets','核对各窗口的订单与取餐进度'],
+  ['canteen','食堂管理','School','维护食堂信息与营业状态'],
+  ['merchant','商家管理','Shop','开通窗口账号，维护商家资料'],
+  ['forum','论坛管理','ChatDotRound','查看帖子、评论与待处理举报'],
+  ['coupons','优惠券管理','Ticket','发放平台券，查看窗口优惠']
+]
+</script>
+<template><StaffWorkbench :items="items" /></template>

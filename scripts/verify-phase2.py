@@ -148,9 +148,11 @@ def extended(student, uid, other, other_id, admin, merchant, did, price):
     flow = seed_orders(uid, 1)[0]
     assert ok(student.call('POST', '/payment/balance', {'orderId': str(flow)}))
     initial_exp = int(sql(f'SELECT exp FROM user WHERE id={uid}'))
-    for state in (3, 4, 5):
+    for state in (3, 4):
         assert ok(merchant.call('PUT', '/order', {'id': str(flow), 'status': state}))
-    assert ok(merchant.call('PUT', '/order', {'id': str(flow), 'status': 5}))
+    assert not ok(merchant.call('PUT', '/order', {'id': str(flow), 'status': 5}))
+    assert ok(student.call('PUT', f'/order/pickup/{flow}'))
+    assert ok(student.call('PUT', f'/order/pickup/{flow}'))
     check('order state timestamps and completion reward are idempotent', sql(f'SELECT accepted_time IS NOT NULL AND completed_time IS NOT NULL AND picked_up_time IS NOT NULL FROM orders WHERE id={flow}') == '1' and int(sql(f'SELECT exp FROM user WHERE id={uid}')) == initial_exp + 10)
     # A real address belonging to the second student must not be accepted.
     address = other.call('POST', '/addressBook', {'consignee': 'fixture', 'phone': '19900000002', 'sex': '1', 'detail': 'fixture address'})

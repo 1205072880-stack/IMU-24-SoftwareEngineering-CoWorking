@@ -15,6 +15,7 @@ export default defineConfig({
     include: ['echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers']
   },
   server: {
+    fs: { allow: ['.', '../shared/assets'] },
     host: '127.0.0.1',
     port: 3000,
     strictPort: true,

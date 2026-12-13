@@ -83,6 +83,10 @@ public class OrderController {
         detailWrapper.eq(OrderDetail::getOrderId, order.getId());
         List<OrderDetail> orderDetails = orderDtailService.list(detailWrapper);
         orderDto.setOrderDetails(orderDetails);
+        if (order.getMerchantId()!=null) {
+            com.java_project.reggie.entity.Merchant shop = merchantService.getById(order.getMerchantId());
+            if (shop!=null) orderDto.setMerchantPhone(shop.getPhone());
+        }
         orderDto.setCouponSummary(couponCheckout.summary(order));
         
         return R.success(orderDto);
@@ -291,6 +295,12 @@ public class OrderController {
     @Autowired
     private com.java_project.reggie.service.WalletService walletService;
 
+    @PutMapping("/pickup/{id}")
+    public R<String> confirmPickup(@PathVariable Long id) {
+        walletService.confirmPickup(id);
+        return R.success("已确认取餐");
+    }
+
     @DeleteMapping("/{id}")
     public R<String> deleteOrder(@PathVariable Long id) {
         return R.error("订单属于交易审计记录，不允许物理删除");
@@ -302,7 +312,7 @@ public class OrderController {
     @PutMapping("/cancel/{id}")
     public R<String> cancelOrder(@PathVariable Long id) {
         walletService.cancel(id);
-        return R.success("订单已取消，已付款项已退回钱包");
+        return R.success("订单已取消");
     }
 
     /**

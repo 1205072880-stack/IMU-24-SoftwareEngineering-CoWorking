@@ -28,26 +28,8 @@
   font: 14px/1.55 var(--ui-font, "Segoe UI", "Microsoft YaHei", sans-serif);
 }
 .forum-dialog[data-theme="student"] {
-  --forum-solid: #202d44;
-  --forum-surface: #263853e8;
-  --forum-rail: #1b2942c4;
-  --forum-field-bg: #1a273f;
-  --forum-text: var(--ui-text);
-  --forum-muted: #c2cee2;
-  --forum-subtle: #a7b8d0;
-  --forum-line: #a8c6f13d;
-  --forum-hover: #8cb4f515;
-  --forum-active: #90b8fa32;
-  --forum-accent: var(--ui-accent);
-  --forum-accent-ink: var(--ui-accent-ink);
-  --forum-error-color: #ffc1ca;
-  --forum-error-bg: #603244;
-  --forum-success-color: #bce5d1;
-  --forum-success-bg: #284a4b;
-  --forum-warm-color: #f9d3a4;
-  --forum-warm-bg: #514130;
-  --forum-shadow: 0 10px 26px #08183132;
-  color-scheme: dark;
+  --forum-accent: #235aba;
+  --forum-active: #e4eeff;
 }
 .forum-dialog *,
 .forum-admin * { box-sizing: border-box; }
@@ -210,7 +192,7 @@
 .forum-dialog[data-theme="student"]::backdrop { background: #07132866; }
 @supports (backdrop-filter: blur(5px)) {
   .forum-dialog::backdrop { backdrop-filter: blur(5px); }
-  .forum-dialog[data-theme="student"] { background: #202e46ed; backdrop-filter: blur(20px) saturate(128%); }
+  .forum-dialog[data-theme="student"] { background: #f4f7fbf7; backdrop-filter: blur(20px) saturate(128%); }
 }
 .forum-dialog[open] { animation: forum-open 260ms var(--forum-ease) both; }
 .forum-dialog[open]::backdrop { animation: forum-fade-in 240ms ease-out both; }
@@ -578,4 +560,12 @@ span.forum-reaction { cursor: default; }
     transition: none !important;
   }
   .forum-launcher:hover, .forum-feed .forum-post:hover { transform: none; }
+}
+
+/* 管理端的筛选区仅允许搜索框占用剩余宽度。 */
+.forum-admin .forum-admin-filters .forum-search { flex: 1 1 190px; min-width: 0; }
+.forum-admin .forum-admin-filters .forum-admin-select { flex: 0 1 150px; width: 15%; min-width: 112px; }
+.forum-admin .forum-admin-filters .forum-button { order: 1; flex-shrink: 0; }
+@media (min-width: 1024px) {
+  .forum-admin .forum-admin-filters { display: flex; flex-wrap: nowrap; align-items: center; }
 }

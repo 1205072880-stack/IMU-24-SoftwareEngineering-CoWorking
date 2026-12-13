@@ -23,10 +23,12 @@ public class AiChatHistoryServiceImpl extends ServiceImpl<AiChatHistoryMapper, A
     public List<AiChatHistory> getUserChatHistory(Long userId) {
         LambdaQueryWrapper<AiChatHistory> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(AiChatHistory::getUserId, userId)
-                    .orderByAsc(AiChatHistory::getCreateTime)
+                    .orderByDesc(AiChatHistory::getCreateTime, AiChatHistory::getId)
                     .last("LIMIT 100"); // 只返回最近100条
         
-        return this.list(queryWrapper);
+        List<AiChatHistory> history = this.list(queryWrapper);
+        java.util.Collections.reverse(history);
+        return history;
     }
     
     @Override

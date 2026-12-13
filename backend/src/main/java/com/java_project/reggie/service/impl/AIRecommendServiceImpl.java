@@ -32,80 +32,58 @@ public class AIRecommendServiceImpl implements AIRecommendService {
     private CategoryService categoryService;
 
     @Autowired
-    private MerchantService merchantService;
-
-    @Autowired
     private DishFlavorService dishFlavorService;
 
-    @Autowired
-    private LLMService llmService;
-
+    // 模型只参与理解需求。价格、窗口和跳转 ID 均由数据库提供。
     @Override
-    public List<Dish> searchRelevantDishes(String userQuery) {
-        log.info("AI检索菜品，用户查询：{}", userQuery);
-
-        // 1. 调用LLM解析用户意图
-        Map<String, Object> intent = llmService.parseUserIntent(userQuery);
-        log.info("LLM解析意图结果：{}", intent);
-
-        String category = (String) intent.getOrDefault("category", "");
-        String taste = (String) intent.getOrDefault("taste", "");
-        String priceRange = (String) intent.getOrDefault("priceRange", "");
-        String healthPref = (String) intent.getOrDefault("healthPreference", "");
-        List<String> keywords = (List<String>) intent.getOrDefault("keywords", new ArrayList<>());
-        List<String> restrictions = (List<String>) intent.getOrDefault("restrictions", new ArrayList<>());
-
-        // 2. 查询所有在售菜品
-        LambdaQueryWrapper<Dish> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Dish::getStatus, 1);
-        List<Dish> allDishes = dishService.list(queryWrapper);
-
-        if (allDishes.isEmpty()) {
-            log.warn("没有找到在售菜品");
-            return new ArrayList<>();
+    public List<Dish> searchRelevantDishes(String userQuery, Map<String,Object> intent) {
+        LambdaQueryWrapper<Dish> query = new LambdaQueryWrapper<Dish>()
+                .eq(Dish::getStatus, 1).gt(Dish::getStock, 0)
+                .apply("COALESCE(is_deleted,0)=0")
+                .inSql(Dish::getMerchantId, "SELECT m.id FROM merchant m JOIN canteen c ON m.canteen_id=c.id " +
+                        "WHERE m.status=1 AND c.status=1 AND NOT EXISTS (SELECT 1 FROM canteen_config cfg " +
+                        "WHERE cfg.canteen_id=c.id AND cfg.is_teacher_only=1)")
+                .orderByAsc(Dish::getPrice, Dish::getId);
+        java.util.regex.Matcher budget = java.util.regex.Pattern.compile("(\\d{1,5}(?:\\.\\d{1,2})?)\\s*(?:元|块|以内|以下)").matcher(userQuery);
+        if (budget.find()) query.le(Dish::getPrice, new BigDecimal(budget.group(1)).movePointRight(2));
+        String terms = userQuery + " " + intent.get("keywords") + " " + intent.get("taste") +
+                " " + intent.get("category") + " " + intent.get("healthPreference");
+        String preferences = userQuery + " " + intent.get("restrictions");
+        boolean mild = preferences.matches(".*不(想吃|吃|要|加|能吃)?辣.*");
+        boolean cheap = userQuery.matches(".*(便宜|实惠|经济).*");
+        Set<String> excluded = new HashSet<>();
+        for (String item : Arrays.asList("牛肉","猪肉","羊肉","鸡肉","鸡蛋","鱼","虾","花生","香菜","葱","蒜")) {
+            if (preferences.matches(".*(不吃|不想吃|不要|不加|去掉|忌)" + item + ".*")) excluded.add(item);
         }
-
-        // 3. 获取分类映射
-        Map<Long, String> categoryMap = new HashMap<>();
-        try {
-            List<Category> categories = categoryService.list();
-            for (Category cat : categories) {
-                categoryMap.put(cat.getId(), cat.getName());
+        Map<Long,Integer> scores = new HashMap<>();
+        List<Dish> matches = new ArrayList<>();
+        for (Dish dish : dishService.list(query)) {
+            String name = dish.getName().replace("答辩·","");
+            String desc = name + " " + Objects.toString(dish.getDescription(),"") + " " + Objects.toString(dish.getNutritionTags(),"");
+            boolean spicy = desc.matches(".*(辣|麻辣|水煮|宫保|香锅|川味).*");
+            if (mild && spicy) continue;
+            if (excluded.stream().anyMatch(desc::contains)) continue;
+            if (!excluded.contains("牛肉") && userQuery.contains("牛肉") && !name.contains("牛肉")) continue;
+            if (userQuery.contains("米饭") && !name.contains("饭")) continue;
+            if (userQuery.matches(".*(吃素|素食|纯素|不要肉).*") && name.matches(".*[肉鸡鸭牛羊鱼虾排肠].*")) continue;
+            int score = terms.contains(name) ? 30 : 0;
+            for (int i=1; i<name.length(); i++)
+                if (terms.contains(name.substring(i-1,i+1))) score += 5;
+            if (terms.contains("面") && name.contains("面")) score += 5;
+            if (terms.contains("饭") && name.contains("饭")) score += 4;
+            if (!mild && terms.contains("辣") && spicy) score += 5;
+            if ((mild || terms.matches(".*(素|清淡|减脂|低卡|清爽).*")) && desc.matches(".*(清炒|时蔬|番茄|蔬菜|青菜|清淡|低卡|沙拉).*")) score += 5;
+            if (terms.matches(".*(高蛋白|增肌).*") && name.matches(".*(鸡|蛋|牛|鱼|豆腐).*")) score += 4;
+            if (terms.matches(".*[酸甜].*") && name.matches(".*(糖醋|番茄|酸|甜).*")) score += 4;
+            for (String key : Arrays.asList("鸡","牛","鱼","虾","蛋","汤","粥","粉","饮","饺","土豆","豆腐","红烧"))
+                if (terms.contains(key) && name.contains(key)) score += 2;
+            if (score>0 || cheap || userQuery.matches(".*(随便|推荐几个|吃什么|都行|不限).*") || userQuery.matches("[0-9元块以内以下预算 ]+")) {
+                matches.add(dish);
+                scores.put(dish.getId(),score);
             }
-        } catch (Exception e) {
-            log.warn("获取分类映射失败", e);
         }
-
-        // 4. 获取商家评分映射
-        Map<Long, BigDecimal> merchantRatings = new HashMap<>();
-        try {
-            List<com.java_project.reggie.entity.Merchant> merchants = merchantService.list();
-            for (com.java_project.reggie.entity.Merchant m : merchants) {
-                if (m.getId() != null && m.getRating() != null) {
-                    merchantRatings.put(m.getId(), m.getRating());
-                }
-            }
-        } catch (Exception e) {
-            log.warn("获取商家评分失败", e);
-        }
-
-        // 5. 根据LLM解析的意图进行多维度评分
-        List<Dish> rankedDishes = allDishes.stream()
-                .map(dish -> {
-                    int score = calculateIntentMatchScore(
-                            dish, category, taste, priceRange, healthPref,
-                            keywords, restrictions, categoryMap, merchantRatings, userQuery
-                    );
-                    dish.setSort(score); // 临时用sort字段存储分数
-                    return dish;
-                })
-                .filter(dish -> dish.getSort() > 0)
-                .sorted((a, b) -> Integer.compare(b.getSort(), a.getSort()))
-                .limit(10)
-                .collect(Collectors.toList());
-
-        log.info("检索到{}个相关菜品", rankedDishes.size());
-        return rankedDishes;
+        matches.sort(Comparator.comparingInt(d -> -scores.get(d.getId())));
+        return matches.stream().limit(5).collect(Collectors.toList());
     }
 
     /**
@@ -115,6 +93,7 @@ public class AIRecommendServiceImpl implements AIRecommendService {
      * @param restrictions 用户的忌口列表（如["不要葱","不要蒜"]）
      * @return 匹配到的口味选项 Map<口味名称, 选中的值>，如 {"忌口": ["不要葱","不要蒜"]}
      */
+    @Override
     public Map<String, List<String>> matchFlavorOptions(Long dishId, List<String> restrictions) {
         Map<String, List<String>> matchedFlavors = new HashMap<>();
 
@@ -163,94 +142,6 @@ public class AIRecommendServiceImpl implements AIRecommendService {
         }
 
         return matchedFlavors;
-    }
-
-    /**
-     * 基于LLM意图的多维度匹配评分
-     */
-    private int calculateIntentMatchScore(
-            Dish dish, String category, String taste, String priceRange,
-            String healthPref, List<String> keywords, List<String> restrictions,
-            Map<Long, String> categoryMap, Map<Long, BigDecimal> merchantRatings,
-            String originalQuery) {
-
-        int score = 0;
-        String dishName = dish.getName().toLowerCase();
-        String dishDesc = (dish.getDescription() != null ? dish.getDescription() : "").toLowerCase();
-        String dishInfo = dishName + " " + dishDesc;
-        String nutritionTags = dish.getNutritionTags() != null ? dish.getNutritionTags().toLowerCase() : "";
-
-        // 1. 类别匹配（权重最高）
-        if (!category.isEmpty()) {
-            // 检查菜品所属分类是否匹配
-            String catName = categoryMap.getOrDefault(dish.getCategoryId(), "");
-            if (catName.contains(category) || category.contains(catName)) {
-                score += 30;
-            }
-            // 检查菜名/描述是否包含类别关键词
-            if (dishInfo.contains(category.toLowerCase())) {
-                score += 15;
-            }
-        }
-
-        // 2. 口味匹配
-        if (!taste.isEmpty()) {
-            if (dishInfo.contains(taste.toLowerCase())) {
-                score += 20;
-            }
-        }
-
-        // 3. 关键词匹配
-        for (String keyword : keywords) {
-            if (keyword.length() >= 1 && dishInfo.contains(keyword.toLowerCase())) {
-                score += 10;
-            }
-        }
-
-        // 4. 原始查询直接匹配（菜名命中加分）
-        if (dishName.contains(originalQuery.toLowerCase())) {
-            score += 25;
-        }
-
-        // 5. 价格偏好
-        if (!priceRange.isEmpty() && dish.getPrice() != null) {
-            double priceYuan = dish.getPrice().doubleValue() / 100.0;
-            if (priceRange.contains("便宜") || priceRange.contains("实惠")) {
-                if (priceYuan <= 15) score += 15;
-                else if (priceYuan <= 25) score += 8;
-            }
-        }
-
-        // 6. 健康偏好匹配（基于营养标签和卡路里）
-        if (!healthPref.isEmpty()) {
-            if (healthPref.contains("低卡") || healthPref.contains("减脂")) {
-                if (dish.getCalories() != null && dish.getCalories() <= 350) score += 20;
-                if (nutritionTags.contains("低卡") || nutritionTags.contains("低脂")) score += 10;
-            } else if (healthPref.contains("高蛋白") || healthPref.contains("增肌")) {
-                if (dish.getProtein() != null && dish.getProtein().compareTo(new BigDecimal("20")) > 0) score += 20;
-                if (nutritionTags.contains("高蛋白")) score += 10;
-            } else if (healthPref.contains("健康")) {
-                if (nutritionTags.contains("均衡") || nutritionTags.contains("高纤维")) score += 10;
-            }
-        }
-
-        // 7. 忌口过滤（包含忌口食材的菜品扣分）
-        for (String restriction : restrictions) {
-            String keyword = restriction.replace("不要", "").replace("不加", "").replace("去", "");
-            if (dishInfo.contains(keyword.toLowerCase())) {
-                score -= 20; // 包含忌口食材的菜品大幅扣分
-            }
-        }
-
-        // 8. 商家评分加权
-        if (dish.getMerchantId() != null && merchantRatings.containsKey(dish.getMerchantId())) {
-            BigDecimal rating = merchantRatings.get(dish.getMerchantId());
-            if (rating != null) {
-                score += rating.multiply(new BigDecimal("3")).intValue();
-            }
-        }
-
-        return score;
     }
 
     @Override

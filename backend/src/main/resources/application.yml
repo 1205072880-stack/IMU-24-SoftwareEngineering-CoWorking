@@ -32,10 +32,10 @@ reggie:
 security:
   jwt-secret: ${JWT_SECRET}
 doubao:
-  enabled: false
-  api-key: ''
-  api-url: http://127.0.0.1:9/disabled
-  model: disabled
+  enabled: ${DOUBAO_ENABLED:false}
+  api-key: ${DOUBAO_API_KEY:}
+  api-url: ${DOUBAO_API_URL:}
+  model: ${DOUBAO_MODEL:}
 logging:
   level:
     root: INFO

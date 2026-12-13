@@ -33,7 +33,11 @@ public class LLMServiceImpl implements LLMService {
     @Value("${doubao.model}")
     private String model;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    @Value("${doubao.enabled:false}")
+    private boolean enabled;
+    private final RestTemplate restTemplate = new org.springframework.boot.web.client.RestTemplateBuilder()
+            .setConnectTimeout(java.time.Duration.ofSeconds(2))
+            .setReadTimeout(java.time.Duration.ofSeconds(6)).build();
 
     /**
      * 意图解析的系统提示词
@@ -74,7 +78,7 @@ public class LLMServiceImpl implements LLMService {
 
     @Override
     public Map<String, Object> parseUserIntent(String userQuery) {
-        log.info("LLM意图解析，用户输入: {}", userQuery);
+        if (!configured()) return fallbackParseIntent(userQuery);
 
         try {
             String response = callDoubaoAPI(INTENT_PARSE_PROMPT, userQuery);
@@ -114,7 +118,8 @@ public class LLMServiceImpl implements LLMService {
                 }
                 intent.put("keywords", keywords);
 
-                log.info("LLM意图解析结果: {}", intent);
+                if (json.isEmpty()) return fallbackParseIntent(userQuery);
+                intent.put("source", "model");
                 return intent;
 
             } catch (Exception parseEx) {
@@ -160,7 +165,12 @@ public class LLMServiceImpl implements LLMService {
     /**
      * 调用豆包AI API
      */
+    private boolean configured() {
+        return enabled && apiUrl.startsWith("https://") && !apiKey.trim().isEmpty() && !model.trim().isEmpty();
+    }
+
     private String callDoubaoAPI(String systemPrompt, String userMessage) {
+        if (!configured()) return null;
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -208,7 +218,7 @@ public class LLMServiceImpl implements LLMService {
             return null;
 
         } catch (Exception e) {
-            log.error("豆包AI调用异常: {}", e.getMessage());
+            log.warn("模型服务不可用，已切换到本地菜单匹配");
             return null;
         }
     }
@@ -287,7 +297,7 @@ public class LLMServiceImpl implements LLMService {
         keywords.removeIf(k -> k.length() < 1);
         intent.put("keywords", keywords);
 
-        log.info("本地回退意图解析结果: {}", intent);
+        intent.put("source", "local");
         return intent;
     }
 }

@@ -17,7 +17,7 @@ async function main(){
    await page.getByPlaceholder('请输入账号').fill(account.username);await page.getByPlaceholder('请输入密码').fill(account.password)
    await page.getByRole('button',{name:'登 录',exact:true}).click();await page.waitForURL('**/dashboard')
    const menus=(await page.locator('.el-menu-item').allTextContents()).map(x=>x.trim())
-   assert.deepEqual(menus,role==='admin'?['工作台','用户与钱包','订单查询','食堂管理','论坛管理','优惠券管理']:['工作台','订单管理','菜品管理','分类管理','店铺设置','营销管理'])
+   assert.deepEqual(menus,role==='admin'?['工作台','用户与钱包','订单查询','食堂管理','商家管理','论坛管理','优惠券管理']:['工作台','订单管理','菜品管理','分类管理','店铺设置','营销管理'])
    await page.screenshot({path:path.join(out,role+'-workbench.png'),fullPage:true})
    const api=await request.newContext({baseURL:'http://127.0.0.1:8080'});clients.push(api)
    await data(await api.post('/employee/login',{data:account}))

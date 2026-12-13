@@ -5,6 +5,7 @@ const router = createRouter({history: createWebHistory(), routes: [{ path: '/log
 { path: 'user', component: () => import('@/views/user/index.vue'), meta: { title: '用户与钱包' } },
 { path: 'order', component: () => import('@/views/order/index.vue'), meta: { title: '订单查询' } },
 { path: 'canteen', component: () => import('@/views/canteen/index.vue'), meta: { title: '食堂管理' } },
+{ path: 'merchant', component: () => import('@/views/merchant/accounts.vue'), meta: { title: '商家管理' } },
 { path: 'forum', component: () => import('@/views/forum/index.vue'), meta: { title: '论坛管理' } },
 { path: 'coupons', component: () => import('@/views/coupons/index.vue'), meta: { title: '优惠券管理' } }] },
 { path: '/:pathMatch(.*)*', redirect: '/dashboard' }]})

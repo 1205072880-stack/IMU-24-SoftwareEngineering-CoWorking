@@ -22,6 +22,16 @@ public class OrderWebSocketHandler extends TextWebSocketHandler {
     // 存储商家ID和WebSocket会话的映射
     private static final Map<Long, WebSocketSession> merchantSessions = new ConcurrentHashMap<>();
     
+    public static void disconnectMerchant(Long merchantId) {
+        WebSocketSession session = merchantSessions.remove(merchantId);
+        if (session == null) return;
+        try {
+            session.close(CloseStatus.POLICY_VIOLATION);
+        } catch (java.io.IOException e) {
+            log.warn("关闭商家通知连接失败，窗口 {}", merchantId);
+        }
+    }
+
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override

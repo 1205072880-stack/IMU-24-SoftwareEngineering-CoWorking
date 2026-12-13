@@ -17,5 +17,7 @@ public class OrderDto extends Orders {
     
     // 订单菜品数量
     private Integer sumNum;
+
+    private String merchantPhone;
 }
 

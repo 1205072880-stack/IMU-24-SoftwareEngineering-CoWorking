@@ -1,6 +1,8 @@
 <script setup>
 defineProps({ name: { type: String, required: true } });
 const paths = {
+  assistant: ["M10 4c.6 5.6 2.4 7.4 8 8-5.6.6-7.4 2.4-8 8-.6-5.6-2.4-7.4-8-8 5.6-.6 7.4-2.4 8-8Z", "M19 2v6M16 5h6M19 16v4m-2-2h4"],
+  phone: ["M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2c-3-1.5-4.5-3-6-6l2-2-2-5Z"],
   menu: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
   orders: ["M6 3h12v18l-3-2-3 2-3-2-3 2z", "M9 8h6M9 12h6"],
   coupons: ["M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z", "M14 7v2m0 2v2m0 2v2"],

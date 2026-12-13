@@ -26,7 +26,7 @@ public class AccessInterceptor implements HandlerInterceptor {
   HandlerMethod h=(HandlerMethod)handler;
   String c=h.getBeanType().getSimpleName(), m=h.getMethod().getName();
   // 第一步：永久封闭收费/免密/自行充值入口，管理员也不能绕过。
-  if(c.equals("AIController") || (c.equals("PaymentController") && oneOf(m,"mockPay","recharge"))
+  if((c.equals("PaymentController") && oneOf(m,"mockPay","recharge"))
     || (c.equals("UserController") && m.equals("sendMsg"))) return deny(response,403,"功能已禁用");
   // 第二步：只公开登录注册、目录只读和受限图片下载。
   if((c.equals("EmployeeController") && m.equals("login"))
@@ -45,6 +45,10 @@ public class AccessInterceptor implements HandlerInterceptor {
   if(BaseContext.getThreadLocal()==null) return deny(response,401,"NOTLOGIN");
   // 第三步：管理员、商家、学生的访问范围分开；资源归属由业务层二次校验。
   String role=BaseContext.getRole();
+  if(c.equals("AIController") || (c.equals("OrderController") && m.equals("confirmPickup")))
+   return BaseContext.isStudent() || deny(response,403,"仅限学生使用");
+  if(c.equals("MerchantAccountController"))
+   return ("employee".equals(BaseContext.getType()) && "admin".equals(role)) || deny(response,403,"仅管理员可管理商家");
   if(c.equals("ForumAdminController")) {
    return ("employee".equals(BaseContext.getType()) && "admin".equals(role))
     || deny(response,403,"需要论坛管理权限");

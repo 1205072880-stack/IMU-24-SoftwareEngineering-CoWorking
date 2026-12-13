@@ -269,11 +269,7 @@ async function main() {
       path: path.join(out, "04-ready-for-pickup.png"),
       fullPage: true,
     });
-    await merchant.bringToFront();
-    await row.getByRole("button", { name: "确认已取餐", exact: true }).click();
-    await merchant
-      .getByRole("button", { name: "已交餐，确认完成", exact: true })
-      .click();
+    await student.getByRole("button", { name: "确认取餐", exact: true }).click();
     await waitFor(
       async () =>
         (await data(await studentApi.get("order/" + orderId))).status === 5,
@@ -288,7 +284,7 @@ async function main() {
       path: path.join(out, "05-completed.png"),
       fullPage: true,
     });
-    pass("商家 Web 接单、出餐、核对取餐和学生自动同步完成状态");
+    pass("商家 Web 接单、出餐和学生确认取餐");
     await student
       .getByRole("button", { name: "我的钱包", exact: true })
       .click();

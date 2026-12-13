@@ -1,12 +1,12 @@
 <template>
-  <div class="layout-container">
+  <div class="layout-container staff-campus">
     <el-container>
-      <el-aside width="240px" class="layout-aside">
+      <el-aside width="208px" class="layout-aside">
         <div class="logo-container">
           <div class="logo-icon">
             <el-icon size="24" color="#fff"><Bowl /></el-icon>
           </div>
-          <h1 class="logo-text">智慧食堂系统</h1>
+          <h1 class="logo-text">校园食堂</h1>
         </div>
         
         <el-menu
@@ -18,18 +18,20 @@
           active-text-color="#ffffff"
           router
         >
-          <el-menu-item index="/dashboard"><span>工作台</span></el-menu-item>
-          <el-menu-item index="/user"><span>用户与钱包</span></el-menu-item>
-          <el-menu-item index="/order"><span>订单查询</span></el-menu-item>
-          <el-menu-item index="/canteen"><span>食堂管理</span></el-menu-item>
-          <el-menu-item index="/forum"><span>论坛管理</span></el-menu-item>
-          <el-menu-item index="/coupons"><span>优惠券管理</span></el-menu-item>
+          <el-menu-item index="/dashboard"><el-icon><Odometer /></el-icon><span>工作台</span></el-menu-item>
+          <el-menu-item index="/user"><el-icon><Wallet /></el-icon><span>用户与钱包</span></el-menu-item>
+          <el-menu-item index="/order"><el-icon><Tickets /></el-icon><span>订单查询</span></el-menu-item>
+          <el-menu-item index="/canteen"><el-icon><School /></el-icon><span>食堂管理</span></el-menu-item>
+          <el-menu-item index="/merchant"><el-icon><Shop /></el-icon><span>商家管理</span></el-menu-item>
+          <el-menu-item index="/forum"><el-icon><ChatDotRound /></el-icon><span>论坛管理</span></el-menu-item>
+          <el-menu-item index="/coupons"><el-icon><Ticket /></el-icon><span>优惠券管理</span></el-menu-item>
         </el-menu>
       </el-aside>
 
       <el-container>
         <el-header class="layout-header">
           <div class="header-left">
+            <span class="staff-role">管理中心</span>
             <div class="page-title">{{ pageTitle }}</div>
           </div>
           <div class="header-right">
@@ -234,3 +236,4 @@ const handleCommand = async (command) => {
   transform: translateX(20px);
 }
 </style>
+<style src="../../../shared/staff-campus.css"></style>

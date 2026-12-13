@@ -4,6 +4,7 @@ import { api, session } from "./api";
 import CouponCheckout from "./components/CouponCheckout.vue";
 import CouponWindowOffers from "./components/CouponWindowOffers.vue";
 import { requestKey } from "../../shared/forum/forum-api";
+import StudentAssistant from "./components/StudentAssistant.vue";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import ResponsiveBasket from "./components/ResponsiveBasket.vue";
@@ -109,25 +110,41 @@ const merchantName = computed(
     merchants.value.find((item) => String(item.id) === String(merchant.value))
       ?.name || "选择窗口",
 );
-const foods = computed(() =>
-  [
-    ...dishes.value.map((d) => ({ ...d, kind: "dish" })),
-    ...sets.value.map((d) => ({ ...d, kind: "setmeal" })),
-  ].filter((d) => d.name.includes(query.value.trim())),
-);
+const demoPhotos = {
+  "答辩·宫保鸡丁饭": "0% 0%", "答辩·番茄鸡蛋饭": "50% 0%", "答辩·清炒时蔬": "100% 0%",
+  "答辩·鸡丁饭配时蔬套餐": "0% 50%", "答辩·番茄鸡蛋面": "50% 50%", "答辩·红烧牛肉面": "100% 50%",
+  "答辩·酸梅汤": "0% 100%",
+};
+const category = ref("");
+function group(food) {
+  if (food.kind === "setmeal") return "套餐";
+  if (Object.hasOwn(demoPhotos, food.name)) {
+    if (food.name.endsWith("饭")) return "米饭";
+    if (food.name.endsWith("面")) return "面食";
+    return food.name.endsWith("汤") ? "饮品" : "时蔬";
+  }
+  return food.categoryName || "单品";
+}
+const menu = computed(() => [
+  ...dishes.value.map(d => ({ ...d, kind: "dish" })),
+  ...sets.value.map(d => ({ ...d, kind: "setmeal" })),
+]);
+const categories = computed(() => ["", ...new Set(menu.value.map(group))]);
+const foods = computed(() => menu.value.filter(food =>
+  (!category.value || group(food) === category.value) &&
+  (food.name + group(food)).includes(query.value.trim())
+));
 const studentMode = computed(() => Boolean(user.value));
 // pilot now identifies the menu interaction scope; all authenticated pages share the student shell.
 const pilot = computed(() => Boolean(user.value) && tab.value === "menu");
-const navOpen = ref(false),
-  navToggle = ref(null),
-  navigation = ref(null),
-  basket = ref(null);
+const basket = ref(null);
 const clearConfirmation = ref(null),
   imageErrors = ref({});
 const basketSurface = ref(null);
 const menuLoading = ref(false),
   menuError = ref("");
 async function resetFilters() {
+  category.value = "";
   query.value = "";
   canteen.value = "";
   await run(loadMerchants);
@@ -135,18 +152,6 @@ async function resetFilters() {
 const cartCount = computed(() =>
   cart.value.reduce((sum, item) => sum + item.number, 0),
 );
-async function toggleNavigation() {
-  navOpen.value = !navOpen.value;
-  if (navOpen.value) {
-    await nextTick();
-    navigation.value?.element?.querySelector('[aria-current="page"]')?.focus();
-  }
-}
-function closeNavigation() {
-  if (!navOpen.value) return;
-  navOpen.value = false;
-  navToggle.value?.focus();
-}
 async function showBasket() {
   await basketSurface.value?.open();
   basket.value?.element?.focus({ preventScroll: true });
@@ -169,6 +174,8 @@ async function run(action) {
 function expired() {
   user.value = null;
   cart.value = [];
+  canteen.value = merchant.value = query.value = category.value = "";
+  merchants.value = dishes.value = sets.value = [];
   preferredCoupon.value = couponPricing.value = null;
   checkoutRequest = checkoutFingerprint = undefined;
   orders.value = [];
@@ -208,21 +215,24 @@ async function loadHome() {
   await loadMerchants();
   await loadWallet();
 }
-async function loadMerchants() {
+async function loadMerchants(target) {
   merchants.value = await api(
     "/merchant/list?status=1&pageSize=100" +
       (canteen.value ? "&canteenId=" + canteen.value : ""),
   );
   const preferred =
-    cart.value[0]?.merchantId ||
+    target || cart.value[0]?.merchantId ||
     localStorage.getItem("campus.student.web.merchant");
   merchant.value =
     merchants.value.find((item) => String(item.id) === String(preferred))?.id ||
+    merchants.value.find(item => item.name === "答辩·家常饭窗口")?.id ||
     merchants.value[0]?.id ||
     "";
   await loadMenu();
 }
 async function loadMenu() {
+  category.value = "";
+  query.value = "";
   dishes.value = [];
   sets.value = [];
   flavors.value = {};
@@ -380,8 +390,39 @@ async function pay(order) {
     await Promise.all([loadOrders(), loadWallet()]);
   });
 }
+async function confirmPickup(order) {
+  if (!window.confirm("已经拿到餐品了吗？确认后订单将完成。")) return;
+  await run(async () => {
+    try {
+      await api("/order/pickup/" + order.id, "PUT");
+      message.value = "取餐成功，订单已完成。";
+    } finally {
+      await loadOrders();
+    }
+  });
+}
+function pickupHint(order) {
+  if (!order.completedTime) return "拿到餐品后，请点击确认取餐。";
+  const ready = Date.parse(String(order.completedTime).replace(" ", "T"));
+  const end = new Date(ready + 4 * 3600000);
+  return "出餐后 4 小时自动完成" + (isNaN(ready) ? "" : " · " + end.toLocaleString("zh-CN", {hour12: false}));
+}
+async function locateDish(food) {
+  await run(async () => {
+    canteen.value = food.canteenId;
+    await loadMerchants(food.merchantId);
+    const match = dishes.value.find(item => String(item.id) === String(food.id));
+    if (!match || String(merchant.value) !== String(food.merchantId)) {
+      throw new Error("该餐品或窗口当前不可用，请重新获取推荐");
+    }
+    query.value = match.name;
+    tab.value = "menu";
+    await nextTick();
+    document.querySelector(".food select, .food button")?.focus();
+  });
+}
 async function cancel(order) {
-  if (!window.confirm("确定取消订单吗？待接单订单已付款项将退回钱包。")) return;
+  if (!window.confirm("确定取消这笔待付款订单吗？")) return;
   await run(async () => {
     await api("/order/cancel/" + order.id, "PUT");
     message.value = "订单已取消";
@@ -391,19 +432,17 @@ async function cancel(order) {
 async function navigate(value) {
   couponWindowOnly.value = false;
   couponPackOnly.value = false;
-  navOpen.value = false;
   tab.value = value;
   await run(async () => {
     if (value === "orders") await loadOrders();
     else if (value === "wallet") await loadWallet();
-    else if (value !== "coupons") await loadCart();
+    else if (value === "menu") await Promise.all([loadCart(), loadWallet()]);
   });
 }
 
 const selectedMerchant = computed(() => merchants.value.find((item) => String(item.id) === String(merchant.value)));
 
 function openCoupons(currentWindow = false, cardPack = false) {
-  navOpen.value = false;
   couponWindowOnly.value = currentWindow;
   couponPackOnly.value = cardPack;
   tab.value = "coupons";
@@ -440,7 +479,7 @@ onMounted(async () => {
       user.value = await api("/userAuth/current");
       await loadHome();
     });
-  // 第四步：只在订单页可见时轮询；商家确认交餐后，学生看到已完成。
+  // 第四步：只在订单页可见时轮询；同步商家出餐、退款和超时完成。
   timer = setInterval(async () => {
     if (!user.value || tab.value !== "orders" || busy.value || document.hidden)
       return;
@@ -464,15 +503,12 @@ onUnmounted(() => {
   <div
     class="app-shell"
     :class="{
-      'pilot-mode graphite-theme': true,
+      'pilot-mode graphite-theme': !user,
       'student-mode student-shell': studentMode,
       'auth-mode campus-scene-host': !user,
-      'navigation-open': navOpen,
     }"
-    @keydown.esc="closeNavigation"
   >
     <CampusLoginScene v-if="!user" />
-    <div v-if="studentMode" class="student-wallpaper" aria-hidden="true"></div>
     <a v-if="pilot" class="skip-link" href="#student-menu">跳至选餐内容</a>
     <component
       :is="studentMode ? StudentGlassPanel : 'header'"
@@ -480,26 +516,31 @@ onUnmounted(() => {
       material="shell"
       class="topbar glass-surface"
     >
-      <button
-        v-if="studentMode"
-        ref="navToggle"
-        class="mobile-nav-toggle"
-        :aria-label="navOpen ? '收起导航' : '展开导航'"
-        :aria-expanded="navOpen"
-        aria-controls="student-navigation"
-        @click="toggleNavigation"
-      >
-        <AppIcon :name="navOpen ? 'close' : 'navigation'" />
-      </button>
       <a class="brand" href="/"
         ><span v-if="studentMode || !user" class="brand-mark"
           ><AppIcon name="meal" /></span
         >校园食堂 <span>学生订餐</span></a
       >
+      <nav v-if="user" id="student-navigation" class="tabs" aria-label="学生功能">
+        <button
+          v-for="item in [
+            { id: 'menu', name: '选餐' },
+            { id: 'assistant', name: '智能点餐' },
+            { id: 'orders', name: '我的订单' },
+            { id: 'wallet', name: '我的钱包' },
+            { id: 'coupons', name: '领券中心' },
+          ]"
+          :key="item.id"
+          :class="{ active: tab === item.id }"
+          :aria-current="tab === item.id ? 'page' : undefined"
+          :disabled="busy"
+          @click="navigate(item.id)"
+        >
+          <AppIcon v-if="studentMode" :name="item.id" />{{ item.name }}</button
+        >
+      </nav>
       <div v-if="user" class="account">
-        <span v-if="studentMode" class="avatar" aria-hidden="true">{{
-          (user.name || "同学").slice(-2)
-        }}</span>
+        <span class="avatar" aria-hidden="true">学生</span>
         <span>{{ user.name || user.phone }}</span
         ><button class="text-button" :disabled="busy" @click="logout">
           退出登录
@@ -681,41 +722,6 @@ onUnmounted(() => {
       </LiquidGlassPanel>
     </main>
     <template v-else>
-      <button
-        v-if="studentMode && navOpen"
-        class="nav-dismiss"
-        aria-label="关闭导航"
-        @click="closeNavigation"
-      ></button>
-      <StudentGlassPanel
-        as="nav"
-        material="shell"
-        id="student-navigation"
-        ref="navigation"
-        class="tabs glass-surface"
-        aria-label="学生功能"
-      >
-        <p v-if="studentMode" class="nav-caption">我的食堂</p>
-        <button
-          v-for="item in [
-            { id: 'menu', name: '选餐' },
-            { id: 'orders', name: '我的订单' },
-            { id: 'wallet', name: '我的钱包' },
-            { id: 'coupons', name: '领券中心' },
-          ]"
-          :key="item.id"
-          :class="{ active: tab === item.id }"
-          :aria-current="tab === item.id ? 'page' : undefined"
-          :disabled="busy"
-          @click="navigate(item.id)"
-        >
-          <AppIcon v-if="studentMode" :name="item.id" />{{ item.name }}</button
-        ><span class="wallet-summary"
-          ><AppIcon v-if="studentMode" name="wallet" />钱包
-          <strong>¥{{ yuan(balance) }}</strong
-          ><small v-if="studentMode">在钱包页查看余额与流水</small></span
-        >
-      </StudentGlassPanel>
       <main
         v-if="tab === 'menu'"
         id="student-menu"
@@ -723,16 +729,18 @@ onUnmounted(() => {
         tabindex="-1"
         :aria-busy="busy"
       >
-        <section class="heading">
+        <section class="campus-banner">
           <div>
-            <p class="eyebrow">CAMPUS DINING <span>校园里的这一餐</span></p>
-            <h1>选好餐，到窗口取。</h1>
-            <p class="muted">一次订单对应一个窗口，全程到店自取。</p>
+            <p><AppIcon name="pin" />{{ selectedMerchant?.canteenName || canteens.find(c => String(c.id) === String(selectedMerchant?.canteenId))?.name || "校园食堂" }}
+              <span v-if="selectedMerchant?.windowNumber"> · {{ selectedMerchant.windowNumber }} 号窗口</span>
+            </p>
+            <h1>{{ merchantName }}</h1>
+            <a v-if="selectedMerchant?.phone" :href="'tel:' + selectedMerchant.phone"><AppIcon name="phone" />联系商家 {{ selectedMerchant.phone }}</a>
+            <p v-else><AppIcon name="bag" />窗口自取 · 凭订单号取餐</p>
           </div>
-          <div class="coupon-menu-actions">
-            <button class="pickup-label coupon-menu-link" type="button" @click="openCoupons()"><AppIcon name="coupons" />领券中心</button>
-            <span class="pickup-label"><AppIcon name="bag" />窗口自取</span>
-          </div>
+          <button class="wallet-tile" @click="navigate('wallet')" :disabled="busy">
+            <span><AppIcon name="wallet" /> 钱包余额</span><strong>¥{{ yuan(balance) }}</strong>
+          </button>
         </section>
         <div class="order-layout">
           <section>
@@ -769,21 +777,20 @@ onUnmounted(() => {
                     {{ m.name }}
                   </option>
                 </select></label
-              ><label
-                >搜索餐品<input v-model="query" placeholder="在当前窗口搜索"
+              ><label class="search-food"
+                ><AppIcon name="search" /><input aria-label="搜索餐品或分类" v-model="query" placeholder="搜索餐品或分类"
               /></label>
               <button
                 class="text-button reset-filters"
-                :disabled="busy || (!query && !canteen)"
+                :disabled="busy || (!query && !canteen && !category)"
                 @click="resetFilters"
               >
                 重置
               </button>
             </StudentGlassPanel>
             <div class="menu-section-title">
-              <div>
-                <p class="section-kicker">当前窗口</p>
-                <h2>{{ merchantName }}</h2>
+              <div class="menu-groups" aria-label="餐品分类" role="group">
+                <button v-for="item in categories" :key="item" :aria-pressed="category === item" @click="category = item">{{ item || "全部" }}</button>
               </div>
               <div class="coupon-menu-actions">
                 <button v-if="merchant" type="button" class="coupon-menu-link" @click="openCoupons(true)"><AppIcon name="coupons" />本窗口优惠</button>
@@ -837,7 +844,9 @@ onUnmounted(() => {
                     :alt="food.name"
                     loading="lazy"
                     @error="imageErrors[food.image] = true"
-                  /><span v-else class="food-placeholder"
+                  /><span v-else-if="Object.hasOwn(demoPhotos, food.name)" role="img" :aria-label="food.name + '示意图'"
+                    class="demo-photo" :style="{ backgroundPosition: demoPhotos[food.name] }"></span>
+                  <span v-else class="food-placeholder"
                     ><AppIcon
                       :name="food.kind === 'setmeal' ? 'bag' : 'meal'"
                     /><small
@@ -847,17 +856,8 @@ onUnmounted(() => {
                   >
                 </div>
                 <div class="food-body">
-                  <span class="tag">{{
-                    food.kind === "setmeal"
-                      ? "套餐"
-                      : food.categoryName || "现制餐品"
-                  }}</span>
                   <h3>{{ food.name }}</h3>
-                  <p class="muted description">
-                    {{
-                      food.description || "下单后由窗口制作，请留意订单进度。"
-                    }}
-                  </p>
+                  <p v-if="food.description && !Object.hasOwn(demoPhotos, food.name)" class="muted description">{{ food.description }}</p>
                   <label
                     v-for="f in food.flavors || []"
                     :key="f.name"
@@ -922,8 +922,8 @@ onUnmounted(() => {
               </p>
               <div v-if="!cart.length" class="empty basket-empty">
                 <span class="empty-icon"><AppIcon name="bag" /></span
-                ><strong>这一餐，还没选好</strong>
-                <p>把喜欢的餐品加入购物车<br />在这里一起结算</p>
+                ><strong>购物车还是空的</strong>
+                <p>选择餐品后，在这里结算。</p>
               </div>
               <div v-for="item in cart" :key="item.id" class="cart-line">
                 <strong>{{ item.name }}</strong
@@ -1012,6 +1012,8 @@ onUnmounted(() => {
               </div>
               <p class="small muted">{{ order.orderTime }} · 到店自取</p>
               <p class="order-number">订单号 {{ order.number }}</p>
+              <p class="small muted" v-if="order.status === 4">{{ pickupHint(order) }}</p>
+              <p class="small muted" v-if="order.status === 6 && order.refundStatus === 2">已退回钱包 ¥{{ cents(order.refundAmount) }} · {{ order.refundReason }}</p>
               <p>
                 {{
                   (order.orderDetails || [])
@@ -1025,6 +1027,8 @@ onUnmounted(() => {
                   <button :disabled="busy" @click="selectOrder(order)">
                     查看详情</button
                   ><button
+                    v-if="order.status === 4" class="primary" :disabled="busy" @click="confirmPickup(order)">确认取餐</button
+                  ><button
                     v-if="order.status === 1"
                     class="primary"
                     :disabled="busy"
@@ -1032,7 +1036,7 @@ onUnmounted(() => {
                   >
                     钱包支付</button
                   ><button
-                    v-if="[1, 2].includes(order.status)"
+                    v-if="order.status === 1"
                     :disabled="busy"
                     @click="cancel(order)"
                   >
@@ -1084,10 +1088,17 @@ onUnmounted(() => {
                 <p>{{ detail.canteenName }} · {{ detail.merchantName }}</p>
                 <p>向商家出示下方完整订单号：</p>
                 <b class="order-number">{{ detail.number }}</b>
-                <p class="small">商家核对并交餐后，确认自取完成。</p>
+                <p class="small">拿到餐品后，请在左侧订单点击「确认取餐」。</p>
               </div>
               <p v-else-if="detail.status === 5" class="success notice">
-                已完成自取，祝用餐愉快。
+                {{ detail.pickedUpTime || !detail.completedTime ? "已完成自取，祝用餐愉快。" : "出餐已满 4 小时，订单已自动完成。" }}
+              </p>
+              <p v-if="[2, 3, 4].includes(detail.status)" class="small muted">
+                如需退款，请联系商家协商。
+                <a v-if="detail.merchantPhone" :href="'tel:' + detail.merchantPhone"><AppIcon name="phone" /> {{ detail.merchantPhone }}</a>
+              </p>
+              <p v-if="detail.status === 6 && detail.refundStatus === 2" class="small muted">
+                退款 ¥{{ cents(detail.refundAmount) }} · {{ detail.refundReason }}
               </p>
               <p class="order-number small">订单号 {{ detail.number }}</p>
               <p v-for="line in detail.orderDetails || []" :key="line.id">
@@ -1115,6 +1126,7 @@ onUnmounted(() => {
           </StudentGlassPanel>
         </div>
       </main>
+      <StudentAssistant v-else-if="tab === 'assistant'" :busy="busy" @select="locateDish" />
       <StudentCoupons v-else-if="tab === 'coupons'" :merchant="selectedMerchant" :start-scoped="couponWindowOnly" :start-pack="couponPackOnly" @use="useCoupon" />
       <main v-else class="student-main wallet-main" :aria-busy="busy">
         <div class="heading">

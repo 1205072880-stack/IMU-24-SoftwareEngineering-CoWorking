@@ -1,12 +1,12 @@
 <template>
-  <div class="layout-container">
+  <div class="layout-container staff-campus">
     <el-container>
-      <el-aside width="240px" class="layout-aside">
+      <el-aside width="208px" class="layout-aside">
         <div class="logo-container">
           <div class="logo-icon">
             <el-icon size="24" color="#fff"><Bowl /></el-icon>
           </div>
-          <h1 class="logo-text">智慧食堂系统</h1>
+          <h1 class="logo-text">校园食堂</h1>
         </div>
         
         <el-menu
@@ -18,18 +18,19 @@
           active-text-color="#ffffff"
           router
         >
-          <el-menu-item index="/dashboard"><span>工作台</span></el-menu-item>
-          <el-menu-item index="/order"><span>订单管理</span></el-menu-item>
-          <el-menu-item index="/food"><span>菜品管理</span></el-menu-item>
-          <el-menu-item index="/category"><span>分类管理</span></el-menu-item>
-          <el-menu-item index="/settings"><span>店铺设置</span></el-menu-item>
-          <el-menu-item index="/coupons"><span>营销管理</span></el-menu-item>
+          <el-menu-item index="/dashboard"><el-icon><Odometer /></el-icon><span>工作台</span></el-menu-item>
+          <el-menu-item index="/order"><el-icon><Tickets /></el-icon><span>订单管理</span></el-menu-item>
+          <el-menu-item index="/food"><el-icon><Food /></el-icon><span>菜品管理</span></el-menu-item>
+          <el-menu-item index="/category"><el-icon><Grid /></el-icon><span>分类管理</span></el-menu-item>
+          <el-menu-item index="/settings"><el-icon><Setting /></el-icon><span>店铺设置</span></el-menu-item>
+          <el-menu-item index="/coupons"><el-icon><Ticket /></el-icon><span>营销管理</span></el-menu-item>
         </el-menu>
       </el-aside>
 
       <el-container>
         <el-header class="layout-header">
           <div class="header-left">
+            <span class="staff-role">商家中心</span>
             <div class="page-title">{{ pageTitle }}</div>
           </div>
           <div class="header-right">
@@ -274,3 +275,4 @@ onUnmounted(() => {
   transform: translateX(20px);
 }
 </style>
+<style src="../../../shared/staff-campus.css"></style>

@@ -38,6 +38,10 @@ public class WalletService {
    return result(o.getId(),o.getStatus(),users.selectById(o.getUserId()).getBalance());
   }
   if(o.getStatus()!=1) throw new CustomException("订单已取消或状态不允许支付");
+  // 和停用窗口操作串行，防止待付款订单在停业后扣款。
+  if(o.getMerchantId()!=null && !Integer.valueOf(1).equals(jdbc.queryForObject(
+    "SELECT status FROM merchant WHERE id=? FOR UPDATE",Integer.class,o.getMerchantId())))
+   throw new CustomException("窗口已停止营业，请取消订单");
   BigDecimal amount=yuan(o.getAmount());
   User u=lockUser(o.getUserId());
   String couponProblem=couponOrder(o)?coupons.paymentProblem(o):null;
@@ -64,14 +68,13 @@ public class WalletService {
   }
   return result(id,status,after);
  }
- /** 用户可取消待支付/待接单订单；已支付订单必须原子退款，不能仅改状态。 */
+ /** 学生只可取消未支付订单，付款后由窗口协商退款。 */
  @Transactional(isolation=Isolation.READ_COMMITTED)
  public void cancel(Long id) {
   requireStudent(); Orders o=lockOrder(id);
   if(!Objects.equals(o.getUserId(),BaseContext.getThreadLocal())) throw new CustomException("无权取消此订单");
   if(o.getStatus()==6) return;
-  if(o.getStatus()!=1 && o.getStatus()!=2) throw new CustomException("制作中及后续订单不可自行取消");
-  if(o.getStatus()==2) refundLocked(o,"学生取消订单");
+  if(o.getStatus()!=1) throw new CustomException("已付款，请联系商家协商退款");
   releaseCoupon(o);
   must(jdbc.update("UPDATE orders SET status=6 WHERE id=?",id));
  }
@@ -81,6 +84,11 @@ public class WalletService {
   Orders o=lockOrder(id); requireOperator(o);
   if(reason==null || reason.trim().isEmpty() || reason.length()>150) throw new CustomException("退款原因必须为1至150字");
   if(o.getStatus()==1) throw new CustomException("未支付订单不可退款");
+  if(o.getStatus()==5 && !"admin".equals(BaseContext.getRole())) throw new CustomException("订单已完成，无法退款并取消");
+  if(o.getStatus()==6) {
+   if(!Integer.valueOf(2).equals(o.getRefundStatus())) throw new CustomException("订单已取消");
+   return result(id,6,lockUser(o.getUserId()).getBalance());
+  }
   BigDecimal balance=refundLocked(o,reason);
   releaseCoupon(o);
   must(jdbc.update("UPDATE orders SET status=6 WHERE id=?",id));
@@ -122,13 +130,38 @@ public class WalletService {
   Orders o=lockOrder(id); requireOperator(o);
   if(target==null) throw new CustomException("缺少目标状态");
   int current=o.getStatus();
+  if(target==5) throw new CustomException("请由学生本人确认取餐");
   if(current==target) return true;
-  if(!((current==2 && (target==3 || target==6)) || (current==3 && (target==4 || target==6)) || (current==4 && target==5))) throw new CustomException("订单状态流转非法");
+  if(!((current==2 && (target==3 || target==6)) || (current==3 && (target==4 || target==6)))) throw new CustomException("订单状态流转非法");
   if(target==6) { refundLocked(o,"商家拒单或取消"); releaseCoupon(o); }
-  must(jdbc.update("UPDATE orders SET status=?,accepted_time=CASE WHEN ?=3 THEN NOW() ELSE accepted_time END,completed_time=CASE WHEN ?=4 THEN NOW() ELSE completed_time END,picked_up_time=CASE WHEN ?=5 THEN NOW() ELSE picked_up_time END WHERE id=? AND status=?",target,target,target,target,id,current));
-  if(target==5) must(jdbc.update("UPDATE user SET exp=COALESCE(exp,0)+10 WHERE id=?",o.getUserId()));
+  must(jdbc.update("UPDATE orders SET status=?,accepted_time=CASE WHEN ?=3 THEN NOW() ELSE accepted_time END,completed_time=CASE WHEN ?=4 THEN NOW() ELSE completed_time END WHERE id=? AND status=?",target,target,target,id,current));
   return true;
  }
+
+ @Transactional(isolation=Isolation.READ_COMMITTED)
+ public void confirmPickup(Long id) {
+  requireStudent();
+  Orders order=lockOrder(id);
+  if(!Objects.equals(order.getUserId(),BaseContext.getThreadLocal())) throw new CustomException("无权确认此订单");
+  if(order.getStatus()==5) return;
+  if(order.getStatus()!=4) throw new CustomException("仅待取餐订单可以确认取餐");
+  finishPickup(order,false);
+ }
+
+ @Transactional(isolation=Isolation.READ_COMMITTED)
+ public void completeExpiredPickup(Long id) {
+  Orders order=lockOrder(id);
+  if(order.getStatus()==4) finishPickup(order,true);
+ }
+
+ // 持有订单锁后再校验时间，和手动取餐、退款互斥。自动完成不伪造学生取餐时间。
+ private void finishPickup(Orders order,boolean automatic) {
+  String sql="UPDATE orders SET status=5,picked_up_time="+(automatic?"NULL":"NOW()")+" WHERE id=? AND status=4";
+  if(automatic) sql+=" AND completed_time<=DATE_SUB(NOW(),INTERVAL 4 HOUR)";
+  if(jdbc.update(sql,order.getId())==1)
+   must(jdbc.update("UPDATE user SET exp=COALESCE(exp,0)+10 WHERE id=?",order.getUserId()));
+ }
+
  /** 已持有订单锁后调用，统一按照实扣金额退款，不能信任客户端退款金额。 */
  private BigDecimal refundLocked(Orders o,String reason) {
   User u=lockUser(o.getUserId());

@@ -1,34 +1,18 @@
 
-/* The same ticket uses the student glass palette or the staff workspace palette. */
-.coupon-theme, .coupon-marketing {
-  --cp-surface: #263853eb;
-  --cp-raised: #304565;
-  --cp-field: #192940;
-  --cp-text: #f1f6ff;
-  --cp-muted: #b9cce8;
-  --cp-line: #9bbde952;
-  --cp-active: #95b8ff;
-  --cp-ink: #1a3152;
-  --cp-tint: #9ac1ff24;
-  --cp-mint: #a5e3cc;
-  --cp-mint-tint: #86c7b522;
-  --cp-danger: #ffb9c5;
-  --cp-danger-bg: #653444;
-  --cp-shadow: 0 10px 24px #08193131, inset 0 1px 0 #edf6ff15;
+/* 选餐、领券和商家营销共用浅色票券。 */
+.coupon-marketing, .coupon-theme {
   --cp-ease: cubic-bezier(.2,.75,.25,1);
-  --cp-notch: #1d2e49;
+  color-scheme: light;
   color: var(--cp-text);
-}
-.coupon-marketing {
   --cp-surface: #fff;
   --cp-raised: #f4f6fc;
   --cp-field: #fbfcff;
   --cp-text: #17213a;
   --cp-muted: #53617a;
   --cp-line: #dbe2ef;
-  --cp-active: #4f46bd;
+  --cp-active: #235abb;
   --cp-ink: #fff;
-  --cp-tint: #ecebfd;
+  --cp-tint: #eaf2ff;
   --cp-mint: #1f695b;
   --cp-mint-tint: #e4f3ee;
   --cp-danger: #a81d39;

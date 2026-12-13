@@ -1,24 +1,14 @@
 <script setup>
+// 学生工作区使用实体表面，登录页继续独立使用 LiquidGlassPanel。
 import { ref } from "vue";
-import LiquidGlassPanel from "../../../shared/components/LiquidGlassPanel.vue";
 defineProps({
   as: { type: String, default: "div" },
   material: { type: String, default: "content" },
+  tilt: Boolean,
 });
 const surface = ref(null);
-defineExpose({
-  get element() {
-    return surface.value?.element;
-  },
-});
+defineExpose({ get element() { return surface.value; } });
 </script>
 <template>
-  <LiquidGlassPanel
-    ref="surface"
-    :as="as"
-    :tilt="false"
-    class="student-glass"
-    :data-material="material"
-    ><slot
-  /></LiquidGlassPanel>
+  <component :is="as" ref="surface" class="student-panel" :data-material="material"><slot /></component>
 </template>

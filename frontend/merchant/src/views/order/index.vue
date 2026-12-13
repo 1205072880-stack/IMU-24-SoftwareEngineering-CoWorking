@@ -3,9 +3,6 @@
     <el-card shadow="never" class="main-card">
       <template #header>
         <div class="card-header">
-          <div class="header-left">
-            <div class="page-title">订单管理</div>
-          </div>
           <div class="header-right">
             <el-radio-group v-model="queryParams.orderType" @change="handleSearch" size="default">
               <el-radio-button :label="null">全部</el-radio-button>
@@ -32,7 +29,7 @@
               v-model="queryParams.number" 
               placeholder="搜索订单号" 
               prefix-icon="Search" 
-              style="width: 180px; margin-left: 12px;"
+              style="width: 222px; margin-left: 12px;"
               clearable
               @keyup.enter="handleSearch"
             />
@@ -89,12 +86,9 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="userName" label="用户" width="120" />
-        <el-table-column prop="canteenName" label="食堂" width="120" show-overflow-tooltip />
-        <el-table-column prop="merchantName" label="商家" width="120" show-overflow-tooltip />
-        <el-table-column prop="phone" label="手机号" width="120" />
-        <el-table-column prop="address" label="取餐方式" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="amount" label="订单金额" width="120" align="right">
+        <el-table-column prop="userName" label="用户" min-width="95" show-overflow-tooltip />
+        <el-table-column prop="phone" label="手机号" width="122" />
+        <el-table-column prop="amount" label="订单金额" width="100" align="right">
           <template #default="{ row }">
             <span class="price-text">¥{{ (row.amount / 100).toFixed(2) }}</span>
           </template>
@@ -112,11 +106,12 @@
               <div v-if="row.orderType === 2 && row.scheduledTime">
                 <el-text type="warning">预约: {{ row.scheduledTime }}</el-text>
               </div>
-              <div>下单: {{ row.orderTime }}</div>
+              <div>{{ row.orderTime }}</div>
+              <el-text v-if="row.status===4" type="primary" size="small">等待学生确认取餐</el-text>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="250" fixed="right" align="center">
+        <el-table-column label="操作" width="272" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleViewDetail(row)">详情</el-button>
             <el-button 
@@ -136,13 +131,9 @@
               出餐完成
             </el-button>
             <el-button 
-              v-if="row.status === 4" 
-              link 
-              type="info" 
-              @click="handleCompleteOrder(row)"
-            >
-              确认已取餐
-            </el-button>
+              v-if="[2,3,4].includes(row.status)"
+              link type="danger" :disabled="refunding" @click="refundOrder(row)"
+            >退款并取消订单</el-button>
             <el-popconfirm
               v-if="row.status === 2"
               title="确认拒绝该订单吗？"
@@ -203,6 +194,14 @@
         <div class="detail-section">
           <h3>取餐信息</h3>
           <el-descriptions :column="2" border>
+            <el-descriptions-item label="食堂">{{ orderDetail.canteenName }}</el-descriptions-item>
+            <el-descriptions-item label="窗口">{{ orderDetail.merchantName }}</el-descriptions-item>
+            <el-descriptions-item v-if="orderDetail.completedTime" label="出餐时间">{{ orderDetail.completedTime }}</el-descriptions-item>
+            <el-descriptions-item v-if="orderDetail.status===4" label="确认方式">学生确认，出餐满 4 小时自动完成</el-descriptions-item>
+            <el-descriptions-item v-if="orderDetail.status===5" label="取餐确认">{{ orderDetail.pickedUpTime || (orderDetail.completedTime ? '系统自动完成' : '无记录') }}</el-descriptions-item>
+            <el-descriptions-item v-if="orderDetail.refundStatus===2" label="退款记录" :span="2">
+              ¥{{ (orderDetail.refundAmount / 100).toFixed(2) }} · {{ orderDetail.refundReason }}
+            </el-descriptions-item>
             <el-descriptions-item label="取餐人">{{ orderDetail.consignee }}</el-descriptions-item>
             <el-descriptions-item label="手机号">{{ orderDetail.phone }}</el-descriptions-item>
             <el-descriptions-item label="取餐方式" :span="2">
@@ -261,7 +260,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { getOrderPage, updateOrderStatus, getOrderById } from '@/api/order'
 import { getImageUrl } from '@/api/common'
 import CouponPartialRefund from '../../../../shared/coupons/CouponPartialRefund.vue'
@@ -422,7 +421,7 @@ const handleReadyForPickup = async (row) => {
   try {
     const res = await updateOrderStatus({ id: row.id, status: 4 })
     if (res.code === 1) {
-      ElMessage.success('订单已进入待取餐')
+      ElMessage.success('已出餐，等待学生确认取餐，4 小时后自动完成')
       fetchData()
       fetchPendingCount()
     } else {
@@ -434,28 +433,26 @@ const handleReadyForPickup = async (row) => {
   }
 }
 
-// 打印订单
-const handlePrint = (row) => {
-  ElMessage.info('打印功能开发中，请稍后...')
-  // TODO: 实现打印功能
-}
-
-// 完成
-const handleCompleteOrder = async (row) => {
+const refunding = ref(false)
+async function refundOrder(row) {
+  if (refunding.value) return
+  refunding.value = true
   try {
-    await ElMessageBox.confirm(`请核对学生订单号 ${row.number}，确认餐品已交给本人。`, '确认自取完成', { confirmButtonText: '已交餐，确认完成', cancelButtonText: '暂不完成', type: 'warning' })
-    const res = await updateOrderStatus({ id: row.id, status: 5 })
-    if (res.code === 1) {
-      ElMessage.success('学生自取已完成')
-      fetchData()
-      fetchPendingCount()
-    } else {
-      ElMessage.error(res.msg || '操作失败')
-    }
+    const { value } = await ElMessageBox.prompt(
+      '订单 ' + row.number + ' 将取消，尚未退回的实付金额将原路退回学生钱包。请先与学生协商。',
+      '退款并取消订单', {
+        inputPlaceholder: '请填写退款原因，学生可见',
+        inputValidator: text => Boolean(text?.trim()) && text.trim().length <= 150 || '请填写 1 至 150 字的原因',
+        confirmButtonText: '确认退款并取消', cancelButtonText: '返回', type: 'warning'
+      })
+    const res = await request.post('/payment/refund/' + row.id, { reason: value.trim() })
+    if (res.code === 1) ElMessage.success('订单已取消，退款已退回学生钱包')
+    else ElMessage.error(res.msg || '退款失败，请核对订单状态')
+    await Promise.all([fetchData(), fetchPendingCount()])
   } catch (err) {
-    if (err === 'cancel' || err === 'close') return
-    console.error(err)
-    ElMessage.error('操作失败')
+    if (err !== 'cancel' && err !== 'close' && !err.authExpired) ElMessage.error('请刷新订单核对退款结果')
+  } finally {
+    refunding.value = false
   }
 }
 
@@ -654,20 +651,23 @@ const handleBatchDeleteOrders = async () => {
   }
 }
 
+let refreshTimer
+function refreshOrders() {
+  if (document.hidden || loading.value || selectedRows.value.length || detailVisible.value || refunding.value) return
+  fetchData()
+  fetchPendingCount()
+}
 onMounted(() => {
   fetchData()
   fetchPendingCount()
-  
-  // 定时刷新待处理订单数
-  setInterval(() => {
-    fetchPendingCount()
-  }, 30000) // 每30秒刷新一次
+  refreshTimer = setInterval(refreshOrders, 30000)
 })
+onUnmounted(() => clearInterval(refreshTimer))
 </script>
 
 <style scoped lang="scss">
 .app-container {
-  padding: 20px;
+  padding: 0;
 }
 
 .main-card {
@@ -687,28 +687,6 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  
-  .header-left {
-    .page-title {
-      font-size: 18px;
-      font-weight: 600;
-      color: #303133;
-      position: relative;
-      padding-left: 12px;
-      
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 4px;
-        height: 16px;
-        background: var(--primary-color);
-        border-radius: 2px;
-      }
-    }
-  }
   
   .header-right {
     display: flex;

@@ -14,7 +14,7 @@ public interface AIRecommendService {
      * @param userQuery 用户查询
      * @return 相关菜品列表
      */
-    List<Dish> searchRelevantDishes(String userQuery);
+    List<Dish> searchRelevantDishes(String userQuery, java.util.Map<String, Object> intent);
     
     /**
      * 将菜品列表转换为文本描述
@@ -22,5 +22,7 @@ public interface AIRecommendService {
      * @return 文本描述
      */
     String formatDishesInfo(List<Dish> dishes);
+
+    java.util.Map<String, List<String>> matchFlavorOptions(Long dishId, List<String> restrictions);
 }
 

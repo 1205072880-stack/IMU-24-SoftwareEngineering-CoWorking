@@ -55,13 +55,16 @@ public class EmployeeController {
         }
         //6:登陆成功了,将员工id存入session并返回成功登陆结果，这里有个细节，这里存储了，后续的过滤器就能查看是否存在这个属性判断用户是否登陆了
         if (emp.getPassword().matches("[a-fA-F0-9]{32}")) {
-            employeeService.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<Employee>()
+            String encoded = com.java_project.reggie.common.PasswordHash.encode(password);
+            if (!employeeService.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<Employee>()
                 .eq("id", emp.getId()).eq("password", emp.getPassword())
-                .set("password", com.java_project.reggie.common.PasswordHash.encode(password))
-                .set("update_user", emp.getId()).set("update_time", LocalDateTime.now()));
+                .set("password", encoded)
+                .set("update_user", emp.getId()).set("update_time", LocalDateTime.now()))) return R.error("账号已更新，请重新登录");
+            emp.setPassword(encoded);
         }
         if (request.getSession(false) != null) request.getSession(false).invalidate();
         request.getSession(true).setAttribute("employee",emp.getId());
+        request.getSession().setAttribute("credential",emp.getPassword());
         return R.success(emp);
     }
 

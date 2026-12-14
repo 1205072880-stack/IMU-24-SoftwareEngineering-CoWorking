@@ -26,7 +26,6 @@ const view = ref("feed");
 const working = ref(new Set());
 const selectionLists = [
   { key: "all", label: "全部帖子", icon: "all" },
-  { key: "hot", label: "热门讨论", icon: "hot" },
   ...categories,
 ];
 const personal = [
@@ -83,7 +82,7 @@ function select(key) {
   detailLoading.value = false;
   detailError.value = "";
   selection.value = key;
-  sort.value = key === "hot" ? "hot" : "new";
+  sort.value = "new";
   queryInput.value = query.value = "";
   current.value = null;
   view.value = "feed";

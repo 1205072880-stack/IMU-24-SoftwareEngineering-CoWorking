@@ -141,6 +141,7 @@ const dialogTitle = computed(() => isEdit.value ? '编辑分类' : '新建分类
 
 const formRules = {
   name: [
+    { pattern: /[^\s\u200b-\u200d\ufeff]/u, message: "名称不能只包含空格", trigger: "blur" },
     { required: true, message: '请输入分类名称', trigger: 'blur' },
     { min: 2, max: 20, message: '分类名称长度在2-20个字符', trigger: 'blur' }
   ],

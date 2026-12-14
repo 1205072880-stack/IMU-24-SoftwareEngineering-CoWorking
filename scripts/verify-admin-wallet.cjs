@@ -20,7 +20,7 @@ async function main(){
   const password='Wallet-test-'+Date.now()+'!'
   const phone='191'+Date.now().toString().slice(-8)
   const anon=await request.newContext({baseURL:'http://127.0.0.1:8080'})
-  const registered=await data(await anon.post('/userAuth/register',{data:{phone,password}}))
+  const registered=await data(await anon.post('/userAuth/register',{data:{phone,password,studentNo:'08'+phone.slice(-8)}}))
   const uid=registered.user.id
   const studentApi=await request.newContext({baseURL:'http://127.0.0.1:8080',extraHTTPHeaders:{Authorization:'Bearer '+registered.token}})
   const merchantApi=await request.newContext({baseURL:'http://127.0.0.1:8080'})
@@ -38,7 +38,7 @@ async function main(){
     await page.getByRole('button',{name:'登 录',exact:true}).click()
     await page.waitForURL('**/dashboard')
     await page.goto('http://127.0.0.1:3000/user')
-    await page.getByPlaceholder('搜索用户名/手机号').fill(phone)
+    await page.getByPlaceholder('搜索用户名/手机号/学号').fill(phone)
     await page.getByRole('button',{name:'查询',exact:true}).click()
     const row=page.locator('.el-table__row').filter({hasText:phone}).first()
     await row.getByRole('button',{name:'钱包管理',exact:true}).click()
@@ -104,7 +104,7 @@ async function main(){
     // 验证独立演示菜单和学生实际购买，使用新的验收账号而非预留答辩账号。
     const student=await context.newPage();student.on('dialog',d=>d.accept())
     await student.goto('http://127.0.0.1:3002')
-    await student.getByLabel('手机号',{exact:true}).fill(phone);await student.getByLabel('密码',{exact:true}).fill(password)
+    await student.getByLabel(/^手机号/).fill(phone);await student.getByLabel('密码',{exact:true}).fill(password)
     await student.getByRole('button',{name:'登录',exact:true}).click()
     await student.getByLabel('食堂',{exact:true}).selectOption(demo.canteenId)
     await student.getByLabel('窗口',{exact:true}).selectOption(demo.shops[0].id)

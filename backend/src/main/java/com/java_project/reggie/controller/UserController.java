@@ -149,7 +149,7 @@ public class UserController {
         if (!StringUtils.isEmpty(keyword)) {
             queryWrapper.and(q -> q.like(User::getName, keyword)
                     .or()
-                    .like(User::getPhone, keyword));
+                    .like(User::getPhone, keyword).or().like(User::getStudentNo, keyword));
         }
         queryWrapper.eq(status != null, User::getStatus, status);
 

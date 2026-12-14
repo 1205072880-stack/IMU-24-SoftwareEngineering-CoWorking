@@ -69,7 +69,7 @@ async function register(offset) {
   const anonymous = await client("student");
   const phone = "194" + (Date.now() + offset).toString().slice(-8);
   const password = "Coupon-local-" + randomUUID();
-  const { token, user } = await success(anonymous.post("/api/userAuth/register", { data: { phone, password } }));
+  const { token, user } = await success(anonymous.post("/api/userAuth/register", { data: { phone, password, studentNo:"08"+phone.slice(-8) } }));
   return { phone, password, id: user.id, api: await client("student", token) };
 }
 const claim = (student, id, key = randomUUID()) => student.api.post("/api" + center + "/" + id + "/claim", { data: { requestKey: key } });
@@ -111,7 +111,7 @@ async function session(page, role, name) {
 }
 async function studentLogin(page, student) {
   await page.goto(origins.student);
-  await page.getByLabel("手机号", { exact: true }).fill(student.phone);
+  await page.getByLabel(/^手机号/).fill(student.phone);
   await page.getByLabel("密码", { exact: true }).fill(student.password);
   await button(page, "登录").click();
   await page.getByRole("button", { name: "领券中心", exact: true }).first().waitFor();

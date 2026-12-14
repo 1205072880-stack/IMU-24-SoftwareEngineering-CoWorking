@@ -17,7 +17,7 @@ async function main(){
    await page.getByPlaceholder('请输入账号').fill(account.username);await page.getByPlaceholder('请输入密码').fill(account.password)
    await page.getByRole('button',{name:'登 录',exact:true}).click();await page.waitForURL('**/dashboard')
    const menus=(await page.locator('.el-menu-item').allTextContents()).map(x=>x.trim())
-   assert.deepEqual(menus,role==='admin'?['工作台','用户与钱包','订单查询','食堂管理','商家管理','论坛管理','优惠券管理']:['工作台','订单管理','菜品管理','分类管理','店铺设置','营销管理'])
+   assert.deepEqual(menus,role==='admin'?['工作台','用户与钱包','订单查询','食堂管理','商家管理','论坛管理','优惠券管理']:['工作台','订单管理','菜品管理','销量与备餐','分类管理','店铺设置','营销管理'])
    await page.screenshot({path:path.join(out,role+'-workbench.png'),fullPage:true})
    const api=await request.newContext({baseURL:'http://127.0.0.1:8080'});clients.push(api)
    await data(await api.post('/employee/login',{data:account}))
@@ -51,7 +51,7 @@ async function main(){
     const foodName='闭店餐品'+stamp
     await data(await api.post('/dish',{data:{name:foodName,categoryId:cat.id,merchantId:shop.id,canteenId:stopped.id,price:1000,image:'',status:1,flavors:[]}}))
     const food=(await data(await api.get('/dish/page?page=1&pagesize=100&name='+encodeURIComponent(foodName)))).records.find(d=>d.name===foodName)
-    const studentAccount=await data(await api.post('/userAuth/register',{data:{phone:'192'+Date.now().toString().slice(-8),password:'Closed-canteen-'+stamp}}))
+    const studentAccount=await data(await api.post('/userAuth/register',{data:{studentNo:'07'+Date.now().toString().slice(-8),phone:'192'+Date.now().toString().slice(-8),password:'Closed-canteen-'+stamp}}))
     const student=await request.newContext({baseURL:'http://127.0.0.1:8080',extraHTTPHeaders:{Authorization:'Bearer '+studentAccount.token}});clients.push(student)
     assert.equal((await data(await student.get('/merchant/list?canteenId='+stopped.id))).length,0)
     assert.equal((await (await student.post('/shoppingCart/add',{data:{dishId:food.id}})).json()).code,0)
@@ -93,7 +93,7 @@ async function main(){
     const create=page.getByRole('dialog',{name:'新建菜品',exact:true})
     const newName='验收新餐品'+stamp
     await create.getByPlaceholder('请输入菜品名称').fill(newName)
-    await create.locator('.el-select').click();await page.getByRole('option',{name,exact:true}).click()
+    await create.getByText('请选择菜品分类',{exact:true}).click();await page.getByRole('option',{name,exact:true}).click()
     await create.getByPlaceholder('请输入价格').fill('9.90')
     await create.getByRole('button',{name:'确定',exact:true}).click();await create.waitFor({state:'hidden'})
     const created=(await data(await api.get('/dish/page?page=1&pagesize=100&categoryId='+category.id))).records.find(d=>d.name===newName)

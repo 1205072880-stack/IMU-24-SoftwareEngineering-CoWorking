@@ -12,6 +12,7 @@ const props = defineProps({ role: { type: String, required: true }, request: { t
 const staff = computed(() => props.role === "admin");
 const url = "/marketing/coupons";
 const stats = ref(null);
+const analysis = ref(false);
 const statsError = ref("");
 const keyword = ref("");
 const selected = ref("");
@@ -153,8 +154,12 @@ metrics();
       </article>
     </div>
     <div v-else-if="!statsError" class="coupon-skeleton" role="status" aria-label="正在读取营销统计"><i></i><i></i></div>
-    <CouponCharts v-if="stats && engine" :stats="stats" :engine="engine" />
-    <section class="coupon-metric-panel coupon-campaigns">
+    <nav v-if="staff" class="coupon-tabs campaign-switch" aria-label="优惠券视图">
+      <button :aria-pressed="!analysis" @click="analysis=false">活动管理</button>
+      <button :aria-pressed="analysis" @click="analysis=true">核销分析</button>
+    </nav>
+    <CouponCharts v-if="(!staff || analysis) && stats && engine" :stats="stats" :engine="engine" />
+    <section v-show="!analysis" class="coupon-metric-panel coupon-campaigns">
       <div class="coupon-detail-head"><h3>活动列表</h3><button type="button" class="coupon-button" @click="load();metrics()">刷新</button></div>
       <form class="coupon-admin-filters" aria-label="筛选活动" @submit.prevent="changeFilters">
         <input v-model="keyword" class="coupon-field" type="search" aria-label="搜索优惠券" placeholder="搜索活动名称" maxlength="80" />
@@ -192,7 +197,7 @@ metrics();
       </el-table>
       <button v-if="hasMore" type="button" class="coupon-button coupon-more" :disabled="loading" @click="load(true)">加载更多</button>
     </section>
-    <section v-if="staff && stats?.merchants?.length" class="coupon-metric-panel">
+    <section v-if="staff && analysis && stats?.merchants?.length" class="coupon-metric-panel">
       <h3>窗口用券情况</h3>
       <el-table :data="stats.merchants">
         <el-table-column prop="name" label="窗口" min-width="180" /><el-table-column prop="orders" label="用券订单" width="120" />

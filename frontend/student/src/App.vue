@@ -4,6 +4,7 @@ import { api, session } from "./api";
 import CouponCheckout from "./components/CouponCheckout.vue";
 import CouponWindowOffers from "./components/CouponWindowOffers.vue";
 import { requestKey } from "../../shared/forum/forum-api";
+import WalletTools from "./components/WalletTools.vue";
 import StudentAssistant from "./components/StudentAssistant.vue";
 import AppIcon from "./components/AppIcon.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
@@ -38,6 +39,7 @@ const user = ref(null),
   error = ref("");
 const registering = ref(false),
   phone = ref(""),
+  studentNo = ref(""),
   password = ref("");
 const passwordVisible = ref(false),
   formErrors = ref({ phone: "", password: "" });
@@ -59,7 +61,8 @@ async function selectAuthMode(register, focusTab = false) {
 async function validateAuth() {
   phone.value = phone.value.trim();
   formErrors.value = {
-    phone: /^1\d{10}$/.test(phone.value) ? "" : "请输入正确的 11 位手机号",
+    phone: /^1\d{10}$/.test(phone.value) || (!registering.value && /^\d{10}$/.test(phone.value))
+      ? "" : registering.value ? "请输入正确的 11 位手机号" : "请输入 10 位学号或 11 位手机号",
     password:
       password.value.length >= 8 && password.value.length <= 128
         ? ""
@@ -69,6 +72,11 @@ async function validateAuth() {
     error.value = "";
     await nextTick();
     (formErrors.value.phone ? phoneInput.value : passwordInput.value)?.focus();
+    return false;
+  }
+  if (registering.value && !/^\d{10}$/.test(studentNo.value)) {
+    error.value = "请输入 10 位数字学号";
+    document.getElementById("student-number")?.focus();
     return false;
   }
   return true;
@@ -194,10 +202,11 @@ async function login() {
     const data = await api(
       "/userAuth/" + (registering.value ? "register" : "login"),
       "POST",
-      { phone: phone.value, password: password.value },
+      { phone: phone.value, password: password.value, ...(registering.value ? {studentNo: studentNo.value} : {}) },
     );
     session.set(data.token);
     user.value = data.user;
+    studentNo.value = "";
     password.value = "";
     await loadHome();
   });
@@ -367,6 +376,11 @@ async function selectOrder(order) {
     detail.value = await api("/order/" + order.id);
   });
 }
+function refreshCredit(value) {
+  balance.value = value;
+  recordPage.value = 1;
+  run(loadWallet);
+}
 async function loadWallet() {
   const [wallet, history] = await Promise.all([
     api("/payment/balance"),
@@ -441,6 +455,11 @@ async function navigate(value) {
 }
 
 const selectedMerchant = computed(() => merchants.value.find((item) => String(item.id) === String(merchant.value)));
+const windowLabel = computed(() => {
+  const number = String(selectedMerchant.value?.windowNumber || "").trim();
+  if (!number || number.endsWith("窗口")) return number;
+  return number.endsWith("号") ? number + "窗口" : number + " 号窗口";
+});
 
 function openCoupons(currentWindow = false, cardPack = false) {
   couponWindowOnly.value = currentWindow;
@@ -541,7 +560,7 @@ onUnmounted(() => {
       </nav>
       <div v-if="user" class="account">
         <span class="avatar" aria-hidden="true">学生</span>
-        <span>{{ user.name || user.phone }}</span
+        <span>{{ user.name || user.phone }}<small v-if="user.studentNo" style="display:block;font-size:12px">{{ user.studentNo }}</small></span
         ><button class="text-button" :disabled="busy" @click="logout">
           退出登录
         </button>
@@ -624,22 +643,21 @@ onUnmounted(() => {
           <p class="muted">
             {{
               registering
-                ? "使用手机号和密码创建账号"
-                : "登录后继续选餐，查看订单与钱包"
+                ? "学号与手机号一一绑定，均可用于登录"
+                : "支持学号或手机号登录"
             }}
           </p>
           <div v-if="error" role="alert" class="auth-server-error">
             {{ error }}
           </div>
           <div class="auth-field">
-            <label for="auth-phone">手机号</label
+            <label for="auth-phone">{{ registering ? "手机号" : "手机号或学号" }}</label
             ><input
               ref="phoneInput"
               id="auth-phone"
               v-model="phone"
-              aria-label="手机号"
               type="tel"
-              pattern="1[0-9]{10}"
+              :pattern="registering ? '1[0-9]{10}' : '[0-9]{10}|1[0-9]{10}'"
               maxlength="11"
               autocomplete="username"
               inputmode="tel"
@@ -650,7 +668,7 @@ onUnmounted(() => {
               "
               @input="formErrors.phone = ''"
               required
-              placeholder="请输入 11 位手机号"
+              :placeholder="registering ? '请输入 11 位手机号' : '11 位手机号或 10 位学号'"
             />
             <p
               v-if="formErrors.phone"
@@ -660,6 +678,10 @@ onUnmounted(() => {
             >
               {{ formErrors.phone }}
             </p>
+          </div>
+          <div v-if="registering" class="auth-field">
+            <label for="student-number">学号</label>
+            <input id="student-number" v-model.trim="studentNo" maxlength="10" required inputmode="numeric" placeholder="请输入 10 位学号，保留开头的 0" />
           </div>
           <div class="auth-field">
             <label for="auth-password">密码</label>
@@ -716,12 +738,15 @@ onUnmounted(() => {
             {{ registering ? "已有账号，去登录" : "没有账号？注册" }}
           </button>
           <p class="muted small auth-balance-note">
-            新账号钱包余额为 0。课程演示余额由管理员配置。
+            新账号余额为 0，可在「我的钱包」模拟充值。
           </p>
         </div>
       </LiquidGlassPanel>
     </main>
     <template v-else>
+      <div v-if="!user.studentNo && tab !== 'wallet'" class="notice">
+        旧账号还未绑定学号。<button class="text-button" @click="navigate('wallet')">前往钱包补绑</button>
+      </div>
       <main
         v-if="tab === 'menu'"
         id="student-menu"
@@ -732,7 +757,7 @@ onUnmounted(() => {
         <section class="campus-banner">
           <div>
             <p><AppIcon name="pin" />{{ selectedMerchant?.canteenName || canteens.find(c => String(c.id) === String(selectedMerchant?.canteenId))?.name || "校园食堂" }}
-              <span v-if="selectedMerchant?.windowNumber"> · {{ selectedMerchant.windowNumber }} 号窗口</span>
+              <span v-if="windowLabel"> · {{ windowLabel }}</span>
             </p>
             <h1>{{ merchantName }}</h1>
             <a v-if="selectedMerchant?.phone" :href="'tel:' + selectedMerchant.phone"><AppIcon name="phone" />联系商家 {{ selectedMerchant.phone }}</a>
@@ -1102,7 +1127,7 @@ onUnmounted(() => {
               </p>
               <p class="order-number small">订单号 {{ detail.number }}</p>
               <p v-for="line in detail.orderDetails || []" :key="line.id">
-                {{ line.name }} × {{ line.number }}
+                {{ line.name }} <small>{{ line.dishFlavor }}</small> × {{ line.number }}
                 <span class="muted"
                   >¥{{ cents(line.amount * line.number) }}</span
                 >
@@ -1147,7 +1172,7 @@ onUnmounted(() => {
             class="balance-card"
           >
             <span>当前余额（元）</span><strong>¥{{ yuan(balance) }}</strong>
-            <p>余额不足时请联系管理员。当前系统不提供在线充值。</p>
+            <WalletTools :student="user" @bound="user = $event" @paid="refreshCredit" />
           </StudentGlassPanel>
           <StudentGlassPanel
             as="section"

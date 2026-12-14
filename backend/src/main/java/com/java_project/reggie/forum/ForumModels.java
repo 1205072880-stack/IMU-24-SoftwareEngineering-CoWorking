@@ -23,6 +23,10 @@ public final class ForumModels {
     public static class Post {
         private long id;
         private Author author;
+        private String merchantName;
+        private boolean orderLinked;
+        private Long merchantId;
+        private Long orderId;
         private String category;
         private String title;
         private String content;
@@ -93,6 +97,8 @@ public final class ForumModels {
 
     @Data
     public static class PostDraft {
+        private Long merchantId;
+        private Long orderId;
         private String category;
         private String title;
         private String content;

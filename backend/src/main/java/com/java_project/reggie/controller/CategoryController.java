@@ -29,6 +29,7 @@ public class CategoryController {
 
     @PostMapping
     public R<String> addDish(@RequestBody Category category){
+        category.setName(com.java_project.reggie.common.CampusName.require(category.getName(),"分类"));
         category.setId(null);
         if (auth.isMerchant()) category.setMerchantId(auth.getCurrentMerchantId());
         log.info("新增菜品：{}",category);
@@ -74,6 +75,7 @@ public class CategoryController {
 
     @PutMapping
     public R<String> changeCategory(@RequestBody Category category){
+        category.setName(com.java_project.reggie.common.CampusName.require(category.getName(),"分类"));
         check(category.getId());
         if (auth.isMerchant()) category.setMerchantId(auth.getCurrentMerchantId());
         categoryService.updateById(category);

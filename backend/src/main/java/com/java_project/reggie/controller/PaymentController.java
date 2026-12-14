@@ -39,6 +39,10 @@ public class PaymentController {
   if(page<1 || page>10000) throw new CustomException("页码无效");
   return R.success(jdbc.queryForList("SELECT b.id,b.user_id,b.amount,b.type,b.balance_before,b.balance_after,b.description,COALESCE(b.order_id,p.order_id) AS order_id,b.create_time FROM balance_record b LEFT JOIN coupon_partial_refund p ON p.ledger_id=b.id WHERE b.user_id=? ORDER BY b.create_time DESC,b.id DESC LIMIT 50 OFFSET ?",id,(page-1)*50));
  }
+ @PostMapping("/simulate-recharge")
+ public R<Map<String,Object>> simulateRecharge(@RequestBody Map<String,String> input) {
+  return R.success(wallet.simulateRecharge(input.get("amount"),input.get("channel"),input.get("requestId")));
+ }
  @PostMapping("/adjust")
  public R<Map<String,Object>> adjust(@RequestBody Map<String,Object> p) {
   return R.success(wallet.adjust(id(p,"userId"),new BigDecimal(String.valueOf(p.get("balance"))),string(p,"requestId"),string(p,"reason"),

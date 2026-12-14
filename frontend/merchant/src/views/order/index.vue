@@ -214,7 +214,9 @@
         <div class="detail-section">
           <h3>订单商品</h3>
           <el-table :data="orderDetail.orderDetails" border>
-            <el-table-column prop="name" label="商品名称" min-width="150" />
+            <el-table-column label="商品与口味" min-width="155"><template #default="{row}">
+              <strong>{{row.name}}</strong><div v-if="row.dishFlavor" style="color:#2756ac">{{row.dishFlavor}}</div>
+            </template></el-table-column>
             <el-table-column prop="image" label="图片" width="80">
               <template #default="{ row }">
                 <el-image 

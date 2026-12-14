@@ -34,6 +34,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     HttpSession session=request.getSession(false);
     if(session!=null && session.getAttribute("employee") instanceof Long) {
      Employee e=employees.getById((Long)session.getAttribute("employee"));
+     String portal=request.getHeader("X-Campus-Portal");
+     if(portal!=null && e!=null && !portal.equals(e.getRole())) { unauthorized(response); return; }
      if(e!=null && Integer.valueOf(1).equals(e.getStatus()) && e.getPassword().equals(session.getAttribute("credential"))) BaseContext.authenticate(e.getId(),"employee",e.getRole());
      else session.invalidate();
     }

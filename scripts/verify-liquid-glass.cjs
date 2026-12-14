@@ -118,21 +118,21 @@ async function main() {
     pass(
       "真实鼠标移入使 --mx/--my/--rx/--ry 和径向高光同步变化；归一化坐标与 1.5° 上限有效",
     );
-    await page.getByLabel("手机号", { exact: true }).focus();
+    await page.getByLabel(/^手机号/).focus();
     await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.8);
     await page.waitForTimeout(250);
     const focused = await values(panel);
     assert.equal(focused.rx, 0);
     assert.equal(focused.ry, 0);
-    await page.getByLabel("手机号", { exact: true }).fill("123");
+    await page.getByLabel(/^手机号/).fill("123");
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    await page.getByText("请输入正确的 11 位手机号", { exact: true }).waitFor();
+    await page.getByText("请输入 10 位学号或 11 位手机号", { exact: true }).waitFor();
     assert(
       await page
-        .getByLabel("手机号", { exact: true })
+        .getByLabel(/^手机号/)
         .evaluate((e) => e === document.activeElement),
     );
-    await page.getByLabel("手机号", { exact: true }).evaluate((e) => e.blur());
+    await page.getByLabel(/^手机号/).evaluate((e) => e.blur());
     await page.mouse.move(10, 80);
     await page.waitForTimeout(460);
     const reset = await values(panel);
@@ -191,11 +191,12 @@ async function main() {
     );
     await page.getByRole("button", { name: "隐藏密码", exact: true }).click();
     await page
-      .getByLabel("手机号", { exact: true })
+      .getByLabel(/^手机号/)
       .fill("191" + Date.now().toString().slice(-8));
     await page
       .getByLabel("密码", { exact: true })
       .fill("Glass-test-" + Date.now() + "!");
+    await page.locator("#student-number").fill("08"+Date.now().toString().slice(-8));
     await page.getByRole("button", { name: "注册并登录", exact: true }).click();
     await page.locator(".menu-main").waitFor();
     await page.waitForTimeout(450);

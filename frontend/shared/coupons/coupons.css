@@ -273,3 +273,14 @@ textarea.coupon-field { resize: vertical; }
   .coupon-theme *, .coupon-marketing *, .coupon-dialog, .coupon-ticket { animation: none !important; transition: none !important; }
   .coupon-ticket:hover { transform: none; }
 }
+
+.student-coupons .window-filter {display:flex;align-items:center;gap:12px;white-space:nowrap;color:#405879;font-size:14px}
+.student-coupons .window-filter select {width:min(238px,50vw);color:#193969;background:#f5f8ff}
+.student-mode .student-coupons .heading {align-items:center;text-align:left;padding:20px 24px}
+.student-coupons .heading h1 {margin:5px 0 7px}
+.student-coupons .coupon-toolbar {padding:14px 18px}
+.coupon-marketing .campaign-switch {margin:16px 0 12px;gap:8px}
+.coupon-marketing .campaign-switch button {padding:10px 18px}
+.coupon-marketing .coupon-campaigns {padding:18px}
+.coupon-marketing .coupon-admin-filters {gap:10px;margin:14px 0}
+.coupon-marketing .coupon-campaigns .coupon-link {margin:2px 5px}

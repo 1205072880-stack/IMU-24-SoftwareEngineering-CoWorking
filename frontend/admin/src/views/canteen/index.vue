@@ -176,6 +176,7 @@ const dialogTitle = computed(() => isEdit.value ? '编辑食堂' : '新建食堂
 
 const formRules = {
   name: [
+    { pattern: /[^\s\u200b-\u200d\ufeff]/u, message: "名称不能只包含空格", trigger: "blur" },
     { required: true, message: '请输入食堂名称', trigger: 'blur' },
     { min: 2, max: 50, message: '食堂名称长度在2-50个字符', trigger: 'blur' }
   ],

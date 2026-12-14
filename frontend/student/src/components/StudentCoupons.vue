@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch, onMounted } from "vue";
 import CouponTicket from "../../../shared/coupons/CouponTicket.vue";
 import { date, campaignScope, states, yuan } from "../../../shared/coupons/format";
 import { requestKey } from "../../../shared/forum/forum-api";
@@ -14,7 +14,12 @@ const emit = defineEmits(["use"]);
 const mode = ref(props.startPack ? "pack" : "center");
 const group = ref("all");
 const own = ref("available");
-const scoped = ref(props.startScoped && Boolean(props.merchant));
+const scoped = ref(props.startScoped ? String(props.merchant?.id || "") : "");
+const windows = ref([]);
+onMounted(async () => {
+  try { windows.value = await api("/merchant/list?status=1&pageSize=100"); }
+  catch (e) { feedback.value = e.message; }
+});
 const working = ref(null);
 const feedback = ref("");
 const detail = ref(null);
@@ -30,7 +35,7 @@ const labels = { active: "立即领取", claimed: "已领取", sold_out: "已抢
 const isCenter = computed(() => mode.value === "center");
 const { items, loading, error, load, hasMore } = useForumList((page, signal) => {
   const params = new URLSearchParams(isCenter.value ? { tab: group.value, page } : { state: own.value, page });
-  if (isCenter.value && scoped.value && props.merchant) params.set("merchant", props.merchant.id);
+  if (isCenter.value && scoped.value) params.set("merchant", scoped.value);
   return api("/student/coupons/" + (isCenter.value ? "center?" : "pack?") + params, "GET", undefined, signal);
 });
 watch([mode,group,own,scoped], () => {
@@ -104,9 +109,12 @@ const chosen = computed(() => isCenter.value ? detail.value : detail.value?.camp
       <nav v-else class="coupon-tabs" aria-label="卡包状态">
         <button v-for="(label,key) in statuses" :key="key" type="button" :aria-pressed="own === key" @click="own=key">{{ label }}</button>
       </nav>
-      <button v-if="isCenter && merchant" type="button" class="coupon-button" :aria-pressed="scoped" @click="scoped=!scoped">
-        {{ scoped ? "只看 " + merchant.name : "筛选当前窗口" }}
-      </button>
+      <label v-if="isCenter" class="window-filter">适用窗口
+        <select v-model="scoped" class="coupon-field" aria-label="适用窗口">
+          <option value="">全部窗口</option>
+          <option v-for="shop in windows" :key="shop.id" :value="String(shop.id)">{{shop.name}}</option>
+        </select>
+      </label>
     </StudentGlassPanel>
     <p v-if="feedback" class="coupon-feedback" role="status">{{ feedback }}</p>
     <section v-if="detail && chosen" ref="detailPanel" class="coupon-detail" tabindex="-1" aria-label="优惠券详情">

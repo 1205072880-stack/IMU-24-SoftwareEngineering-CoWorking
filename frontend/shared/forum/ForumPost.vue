@@ -19,6 +19,8 @@ defineEmits(["open", "reaction"]);
     <div class="forum-post-meta">
       <ForumAuthor :author="post.author" :date="post.createdAt" />
       <div class="forum-post-tags">
+        <span v-if="post.merchantName" class="forum-badge"><ForumIcon name="shop" />{{ post.merchantName }}</span>
+        <span v-if="post.orderLinked" class="forum-badge">已关联订单</span>
         <span v-if="post.pinned" class="forum-badge forum-pin"><ForumIcon name="pin" />置顶</span>
         <span v-if="post.featured" class="forum-badge forum-featured"><ForumIcon name="star" />精华</span>
         <span class="forum-badge forum-category">{{ categoryLabel(post.category) }}</span>

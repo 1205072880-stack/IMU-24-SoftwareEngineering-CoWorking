@@ -166,7 +166,30 @@
             <img v-if="formData.image" :src="getImageUrl(formData.image)" class="dish-image" />
             <el-icon v-else class="dish-uploader-icon"><Plus /></el-icon>
           </el-upload>
-          <div class="upload-tip">建议上传尺寸400x400的图片，大小不超过2M</div>
+          <div style="margin-left:16px">
+            <el-select filterable placeholder="或搜索内置配图" style="width:180px"
+              :model-value="menuPhotos.find(photo => photo.file === formData.image)?.file"
+              @change="formData.image = $event">
+              <el-option v-for="photo in menuPhotos" :key="photo.file" :label="photo.label" :value="photo.file" />
+            </el-select>
+            <div class="upload-tip">可上传自己的图片，最大 2 MB</div>
+          </div>
+        </el-form-item>
+        <el-form-item label="口味选项">
+          <div class="option-editor">
+            <div class="presets">
+              <el-button size="small" v-for="(values,name) in presets" :key="name" :disabled="formData.flavors.some(f=>f.name===name)" @click="addOption(name,values)">+ {{ name }}</el-button>
+              <el-button size="small" @click="addOption('',[])">+ 自定义</el-button>
+            </div>
+            <div class="option-group" v-for="(item,index) in formData.flavors" :key="index">
+              <el-input v-model.trim="item.name" maxlength="8" placeholder="分组名" aria-label="口味分组" />
+              <el-select v-model="item.items" multiple filterable allow-create default-first-option :multiple-limit="12" placeholder="输入选项后按回车">
+                <el-option v-for="v in presets[item.name] || []" :key="v" :label="v" :value="v" />
+              </el-select>
+              <el-button type="danger" link @click="formData.flavors.splice(index,1)">移除组</el-button>
+            </div>
+            <small>点 × 删除单项，输入后按回车添加。首项为学生默认选项。</small>
+          </div>
         </el-form-item>
         <el-form-item label="菜品描述" prop="description">
           <el-input 
@@ -208,6 +231,11 @@ const tableData = ref([])
 const total = ref(0)
 const categoryList = ref([])
 const dialogVisible = ref(false)
+const presets = { 辣度: ['微辣','中辣','特辣','不辣'], 温度: ['常温','热饮','去冰','少冰','多冰'], 忌口: ['无忌口','不要葱','不要蒜','不要香菜'] }
+function addOption(name,items) {
+  if (formData.flavors.length >= 4) return ElMessage.warning("最多四组口味")
+  formData.flavors.push({ name, items: [...items] })
+}
 const submitLoading = ref(false)
 const formRef = ref(null)
 const tableRef = ref(null)
@@ -218,6 +246,20 @@ const currentMerchantId = ref(null)
 const selectedRows = ref([])
 
 // 上传地址
+// 顺序对应后端内置配图 campus-01.jpg 至 campus-48.jpg。
+const menuPhotos = [
+  "辣子鸡", "毛氏红烧肉", "组庵鱼翅", "霸王别姬", "全家福", "邵阳猪血丸子",
+  "口味蛇", "辣子鸡丁", "麻辣兔头", "蒜泥白肉", "鱼香肉丝", "麻辣水煮鱼",
+  "鱼香炒鸡蛋", "脆皮烧鹅", "白切鸡", "烤乳猪", "脆皮乳鸽", "清蒸河鲜海鲜",
+  "老火靓汤", "上汤焗龙虾", "北冰洋", "王老吉", "米饭", "青椒土豆丝",
+  "营养早餐套餐", "精品商务套餐A", "精品商务套餐B", "香煎挪威鳕鱼", "黑椒牛柳", "清炒有机时蔬",
+  "养生乌鸡汤", "花胶鱼肚汤", "杂粮饭", "全麦馒头", "鸡丁时蔬拼盘", "蛋炒饭",
+  "宫保鸡丁饭", "番茄鸡蛋饭", "清炒时蔬", "鸡丁饭配时蔬套餐", "番茄鸡蛋面", "红烧牛肉面",
+  "酸梅汤", "番茄炒蛋", "豆浆", "番茄牛腩", "麻婆豆腐", "扬州炒饭",
+].map((label, index) => ({
+  label, file: 'campus-' + String(index + 1).padStart(2, '0') + '.jpg'
+}))
+
 const uploadUrl = import.meta.env.VITE_API_BASE_URL ? 
   `${import.meta.env.VITE_API_BASE_URL}/common/upload` : 
   '/api/common/upload'
@@ -245,6 +287,7 @@ const dialogTitle = computed(() => isEdit.value ? '编辑菜品' : '新建菜品
 
 const formRules = {
   name: [
+    { pattern: /[^\s\u200b-\u200d\ufeff]/u, message: "名称不能只包含空格", trigger: "blur" },
     { required: true, message: '请输入菜品名称', trigger: 'blur' },
     { min: 2, max: 50, message: '菜品名称长度在2-50个字符', trigger: 'blur' }
   ],
@@ -337,7 +380,7 @@ const handleEdit = async (row) => {
         image: res.data.image,
         description: res.data.description,
         status: res.data.status,
-        flavors: res.data.flavors || []
+        flavors: (res.data.flavors || []).map(f=>({name:f.name,items:JSON.parse(f.value)}))
       })
       dialogVisible.value = true
     }
@@ -465,6 +508,7 @@ const handleSubmit = async () => {
       try {
         const submitData = {
           ...formData,
+          flavors: formData.flavors.map(f=>({name:f.name,value:JSON.stringify(f.items)})),
           price: Math.round(formData.price * 100) // 元转分
         }
         
@@ -534,6 +578,11 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+.option-editor { width:100%; display:grid; gap:8px; }
+.option-editor small { color:#526681; line-height:1.5; }
+.option-group { display:grid; grid-template-columns:86px minmax(0,1fr) auto; gap:8px; }
+.presets { display:flex; flex-wrap:wrap; gap:6px; }
+.presets .el-button {margin:0}
 .app-container {
   padding: 20px;
 }

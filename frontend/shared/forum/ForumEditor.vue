@@ -13,6 +13,8 @@ const props = defineProps({
 const emit = defineEmits(["cancel", "saved"]);
 const allowed = computed(() => categories.filter(({ key }) => props.role === "merchant" || key !== "merchant"));
 const draft = ref({
+  merchantId: props.post?.merchantId || null,
+  orderId: props.post?.orderId || null,
   title: props.post?.title || "",
   content: props.post?.content || "",
   category: props.post?.category || allowed.value.find(({ key }) => key === props.category)?.key ||
@@ -51,6 +53,10 @@ function removeFile(index) {
 
 async function save() {
   if (working.value) return;
+  if (!draft.value.merchantId) {
+    error.value = "请选择关联窗口";
+    return;
+  }
   if (!draft.value.title.trim() || !draft.value.content.trim()) {
     error.value = "请输入标题和正文";
     return;
@@ -69,7 +75,30 @@ async function save() {
   }
 }
 
-onMounted(() => titleInput.value?.focus());
+const shops = ref([]), orders = ref([]), loading = ref(false);
+let selection = 0;
+async function loadOrders(reset = true) {
+  const current = ++selection;
+  orders.value = [];
+  if (reset) draft.value.orderId = null;
+  const id = draft.value.merchantId;
+  if (!id) return;
+  loading.value = true;
+  error.value = "";
+  try {
+    const items = await props.client.get("/shops/" + id + "/orders");
+    if (selection === current) orders.value = items;
+  } catch (e) { if (selection === current) error.value = e.message; }
+  finally { if (selection === current) loading.value = false; }
+}
+onMounted(async () => {
+  titleInput.value?.focus();
+  try {
+    shops.value = await props.client.get("/shops");
+    if (props.role==="merchant") draft.value.merchantId = shops.value[0]?.id;
+    await loadOrders(false);
+  } catch (e) { error.value = e.message; }
+});
 onBeforeUnmount(() => {
   disposed = true;
   for (const item of attachments.value) URL.revokeObjectURL(item.preview);
@@ -83,6 +112,21 @@ onBeforeUnmount(() => {
         <option v-for="item in allowed" :key="item.key" :value="item.key">{{ item.label }}</option>
       </select>
     </label>
+    <div class="forum-relations">
+      <label class="forum-label">关联窗口
+        <select class="forum-field" v-model="draft.merchantId" required :disabled="working || role==='merchant'" @change="loadOrders()">
+          <option disabled :value="null">选择发帖涉及的窗口</option>
+          <option v-for="shop in shops" :key="shop.id" :value="shop.id">{{shop.name}}</option>
+        </select>
+      </label>
+      <label class="forum-label">关联订单
+        <select class="forum-field" v-model="draft.orderId" :disabled="working || loading || !draft.merchantId">
+          <option :value="null">{{ loading ? '正在读取…' : orders.length ? '不关联具体订单' : '暂无可关联的已支付订单' }}</option>
+          <option v-for="item in orders" :key="item.id" :value="item.id">{{item.placed}} · {{item.dish || "餐品"}} · 尾号 {{item.suffix}}</option>
+        </select>
+      </label>
+    </div>
+    <small>公开展示窗口名与关联状态，其他同学看不到订单号。</small>
     <label class="forum-label">标题
       <input ref="titleInput" v-model.trim="draft.title" class="forum-field" maxlength="80" required
              placeholder="用一句话说明你想分享的内容" :disabled="working" />

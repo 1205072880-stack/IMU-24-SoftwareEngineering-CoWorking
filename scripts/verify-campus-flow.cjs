@@ -47,7 +47,7 @@ async function open(browser,role,login) {
   const student = role==="student";
   await page.goto(url+({admin:3000,merchant:3001,student:3002}[role]));
   if (student) {
-    await page.getByLabel("手机号",{exact:true}).fill(login.phone);
+    await page.getByLabel(/^手机号/).fill(login.phone);
     await page.getByLabel("密码",{exact:true}).fill(login.password);
     await btn(page,"登录").click();
     await page.getByLabel("食堂",{exact:true}).selectOption(demo.canteenId);
@@ -67,7 +67,7 @@ async function main(browser) {
   const admin=await staff("admin"), merchant=await staff("merchant"), other=await staff("merchant",1);
   const anon=await api();
   const stamp = Date.now().toString().slice(-8);
-  const person={phone:"193"+stamp,password:randomUUID()};
+  const person={studentNo:"08"+stamp,phone:"193"+stamp,password:randomUUID()};
   const student=await expectResult(anon.post("/userAuth/register",{data:person}));
   const user=await api(student.token);
   const second=await api((await expectResult(anon.post("/userAuth/login",{data:account("student")}))).token);

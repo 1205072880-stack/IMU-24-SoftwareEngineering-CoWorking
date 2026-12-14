@@ -29,6 +29,48 @@ public class ForumService {
         this.queries = queries;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.java_project.reggie.common.AuthHelper auth;
+
+    public List<Map<String,Object>> shops() {
+        ForumActor actor = ForumActor.current();
+        actor.requireParticipant();
+        if ("merchant".equals(actor.getRole()))
+            return jdbc.queryForList("SELECT id,name FROM merchant WHERE id=?", auth.getCurrentMerchantId());
+        return jdbc.queryForList("SELECT id,name FROM merchant WHERE status=1 OR id IN " +
+                "(SELECT merchant_id FROM orders WHERE user_id=?) ORDER BY name,id",actor.getId());
+    }
+
+    public List<Map<String,Object>> orders(long merchantId) {
+        ForumActor actor = ForumActor.current();
+        actor.requireParticipant();
+        boolean merchant = "merchant".equals(actor.getRole());
+        if (merchant && !Objects.equals(merchantId,auth.getCurrentMerchantId())) throw forbidden("仅可选择本窗口订单");
+        String sql = "SELECT id, RIGHT(number,6) AS suffix, DATE_FORMAT(order_time,'%m-%d %H:%i') AS placed," +
+          " (SELECT name FROM order_detail d WHERE d.order_id=o.id ORDER BY d.id LIMIT 1) AS dish" +
+          " FROM orders o WHERE merchant_id=? AND checkout_time IS NOT NULL" +
+          (merchant ? "" : " AND user_id=?") + " ORDER BY order_time DESC,id DESC";
+        return merchant ? jdbc.queryForList(sql, merchantId) : jdbc.queryForList(sql,merchantId,actor.getId());
+    }
+
+    private void checkTags(ForumActor actor, PostDraft draft) {
+        boolean merchant = "merchant".equals(actor.getRole());
+        Long shop = draft.getMerchantId();
+        if (merchant && shop==null) {
+            shop=auth.getCurrentMerchantId();
+            draft.setMerchantId(shop);
+        }
+        if (shop==null) throw invalid("请选择关联窗口");
+        if (merchant && !shop.equals(auth.getCurrentMerchantId())) throw forbidden("只能关联自己的窗口");
+        if (optionalId("SELECT id FROM merchant WHERE id=?",shop)==null) throw invalid("关联窗口不存在");
+        if (draft.getOrderId()!=null) {
+            String query="SELECT id FROM orders WHERE id=? AND merchant_id=? AND checkout_time IS NOT NULL";
+            Long id=merchant ? optionalId(query,draft.getOrderId(),shop)
+                : optionalId(query+" AND user_id=?",draft.getOrderId(),shop,actor.getId());
+            if(id==null) throw forbidden("订单不属于当前账号或所选窗口");
+        }
+    }
+
     public Post create(PostDraft draft, List<ForumPhoto> photos) {
         ForumActor actor = ForumActor.current();
         lockPostingAccount(actor);
@@ -43,8 +85,9 @@ public class ForumService {
         String title = required(draft.getTitle(), 80, "标题");
         String content = required(draft.getContent(), 4000, "正文");
         validateImages(draft.getRetainedImages(), Collections.emptyList(), photos.size());
-        long id = insert("INSERT INTO forum_post (author_kind, author_id, author_role, request_key, category, title, content)" +
-            " VALUES (?, ?, ?, ?, ?, ?, ?)", actor.getKind(), actor.getId(), actor.getRole(), key, category, title, content);
+        checkTags(actor,draft);
+        long id = insert("INSERT INTO forum_post (author_kind, author_id, author_role, request_key, category, title, content, merchant_id, order_id)" +
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", actor.getKind(), actor.getId(), actor.getRole(), key, category, title, content, draft.getMerchantId(), draft.getOrderId());
         saveImages(id, Collections.emptyList(), Collections.emptyList(), photos);
         return queries.post(id, actor);
     }
@@ -63,8 +106,9 @@ public class ForumService {
         String content = required(draft.getContent(), 4000, "正文");
         List<String> existing = jdbc.queryForList("SELECT id FROM forum_image WHERE post_id = ?", String.class, id);
         List<String> retained = validateImages(draft.getRetainedImages(), existing, photos.size());
-        jdbc.update("UPDATE forum_post SET category = ?, title = ?, content = ?, revision = revision + 1," +
-            " updated_at = CURRENT_TIMESTAMP WHERE id = ?", category, title, content, id);
+        checkTags(actor,draft);
+        jdbc.update("UPDATE forum_post SET merchant_id=?, order_id=?, category = ?, title = ?, content = ?, revision = revision + 1," +
+            " updated_at = CURRENT_TIMESTAMP WHERE id = ?", draft.getMerchantId(), draft.getOrderId(), category, title, content, id);
         saveImages(id, existing, retained, photos);
         return queries.post(id, actor);
     }

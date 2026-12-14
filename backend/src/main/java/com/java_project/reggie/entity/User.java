@@ -33,6 +33,7 @@ public class User implements Serializable {
 
     //手机号
     private String phone;
+    private String studentNo;
     
     
     //用户类型 1:学生 2:教师 3:普通用户

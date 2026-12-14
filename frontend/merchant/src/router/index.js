@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Layout from '@/layout/index.vue'
 const router = createRouter({history: createWebHistory(), routes: [{ path: '/login', component: () => import('@/views/login/index.vue') },
 { path: '/', component: Layout, redirect: '/dashboard', children: [{ path: 'dashboard', component: () => import('@/views/workbench/index.vue'), meta: {title: '工作台'} },
+{ path: 'sales', component: () => import('@/views/statistics/MealSales.vue'), meta: { title: '销量与备餐' } },
 { path: 'order', component: () => import('@/views/order/index.vue'), meta: { title: '订单管理' } },
 { path: 'food', component: () => import('@/views/food/index.vue'), meta: { title: '菜品管理' } },
 { path: 'category', component: () => import('@/views/category/index.vue'), meta: { title: '分类管理' } },

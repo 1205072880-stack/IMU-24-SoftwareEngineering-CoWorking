@@ -74,8 +74,9 @@ async function main() {
     await student
       .getByRole("button", { name: "没有账号？注册", exact: true })
       .click();
-    await student.getByLabel("手机号", { exact: true }).fill(phone);
+    await student.getByLabel(/^手机号/).fill(phone);
     await student.getByLabel("密码", { exact: true }).fill(password);
+    await student.locator("#student-number").fill("08"+Date.now().toString().slice(-8));
     await student
       .getByRole("button", { name: "注册并登录", exact: true })
       .click();

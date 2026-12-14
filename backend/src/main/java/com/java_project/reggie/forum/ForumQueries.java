@@ -23,7 +23,7 @@ class ForumQueries {
     private static final String LIKE_COUNT = "(SELECT COUNT(*) FROM forum_like x WHERE x.post_id = p.id)";
     private static final String COMMENT_COUNT = "(SELECT COUNT(*) FROM forum_comment x WHERE x.post_id = p.id)";
     private static final String BOOKMARK_COUNT = "(SELECT COUNT(*) FROM forum_bookmark x WHERE x.post_id = p.id)";
-    private static final String POST_FROM = " FROM forum_post p" + authorJoins("p.author_kind", "p.author_id", "a");
+    private static final String POST_FROM = " FROM forum_post p LEFT JOIN merchant shop ON shop.id=p.merchant_id" + authorJoins("p.author_kind", "p.author_id", "a");
     private static final String COMMENT_FROM =
         " FROM forum_comment c JOIN forum_post p ON p.id = c.post_id" +
         " LEFT JOIN forum_comment parent ON parent.id = c.parent_id AND parent.post_id = c.post_id" +
@@ -76,9 +76,10 @@ class ForumQueries {
             filter.append(" AND p.featured = TRUE");
         }
         if (!keyword.isEmpty()) {
-            filter.append(" AND (p.title LIKE ? ESCAPE '!' OR p.content LIKE ? ESCAPE '!' OR ")
+            filter.append(" AND (shop.name LIKE ? ESCAPE '!' OR p.title LIKE ? ESCAPE '!' OR p.content LIKE ? ESCAPE '!' OR ")
                 .append(authorName("a")).append(" LIKE ? ESCAPE '!')");
             String pattern = literalPattern(keyword);
+            args.add(pattern);
             args.add(pattern);
             args.add(pattern);
             args.add(pattern);
@@ -210,7 +211,7 @@ class ForumQueries {
 
     private static String postFields(boolean detail) {
         String body = detail ? "p.content" : "LEFT(p.content, 240) AS content";
-        return "SELECT p.id, p.author_kind, p.author_id, p.author_role, p.category, p.title, " + body +
+        return "SELECT p.id, p.author_kind, p.author_id, p.author_role, p.merchant_id, p.order_id, shop.name AS shop_name, p.category, p.title, " + body +
             ", p.pinned, p.featured, p.revision, p.created_at, p.updated_at, " + authorName("a") +
             " AS author_name, au.avatar AS author_avatar, " + LIKE_COUNT + " AS like_count, " +
             COMMENT_COUNT + " AS comment_count, " + BOOKMARK_COUNT + " AS bookmark_count, " +
@@ -224,6 +225,11 @@ class ForumQueries {
             post.setId(row.getLong("id"));
             post.setAuthor(author(row));
             post.setCategory(row.getString("category"));
+            post.setMerchantName(row.getString("shop_name"));
+            post.setMerchantId(row.getObject("merchant_id", Long.class));
+            post.setOrderLinked(row.getObject("order_id") != null);
+            if (viewer.isAdmin() || viewer.owns(post.getAuthor().getKind(), post.getAuthor().getId()))
+                post.setOrderId(row.getObject("order_id", Long.class));
             post.setTitle(row.getString("title"));
             post.setContent(row.getString("content"));
             post.setPinned(row.getBoolean("pinned"));

@@ -185,12 +185,12 @@ async function main() {
     assert(
       reduced.every((e) => e.animation === "none" && Number(e.opacity) === 0),
     );
-    await page.getByLabel("手机号", { exact: true }).fill("123");
+    await page.getByLabel(/^手机号/).fill("123");
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    await page.getByText("请输入正确的 11 位手机号", { exact: true }).waitFor();
+    await page.getByText("请输入 10 位学号或 11 位手机号", { exact: true }).waitFor();
     assert(
       await page
-        .getByLabel("手机号", { exact: true })
+        .getByLabel(/^手机号/)
         .evaluate((e) => e === document.activeElement),
     );
     await page.getByRole("tab", { name: "创建账号", exact: true }).click();

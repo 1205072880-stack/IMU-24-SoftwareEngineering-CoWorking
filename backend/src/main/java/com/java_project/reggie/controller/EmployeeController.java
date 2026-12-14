@@ -54,6 +54,8 @@ public class EmployeeController {
             return R.error("账号已被禁用");
         }
         //6:登陆成功了,将员工id存入session并返回成功登陆结果，这里有个细节，这里存储了，后续的过滤器就能查看是否存在这个属性判断用户是否登陆了
+        String portal = request.getHeader("X-Campus-Portal");
+        if (portal != null && !portal.equals(emp.getRole())) return R.error("请从账号对应的管理端或商家端登录");
         if (emp.getPassword().matches("[a-fA-F0-9]{32}")) {
             String encoded = com.java_project.reggie.common.PasswordHash.encode(password);
             if (!employeeService.update(new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<Employee>()

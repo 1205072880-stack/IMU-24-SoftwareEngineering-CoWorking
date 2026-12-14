@@ -54,7 +54,7 @@ def export_accounts(manifest):
         lines.append('| ' + ' | '.join([roles[account['role']], account['name'], account.get('username', account['phone']), account['password']]) + ' |')
     lines += ['', '管理员：http://127.0.0.1:3000/user', '', '商家：http://127.0.0.1:3001/order', '',
               '学生：http://127.0.0.1:3002', '', '学生页面选择“答辩演示食堂”。正常余额学生初始 300 元；余额不足学生初始 0 元。', '',
-              '管理员与商家请使用不同浏览器或无痕窗口，避免同主机的员工 Session Cookie 互相覆盖。学生端使用独立 JWT，不受员工 Cookie 影响。']
+              '同一浏览器可同时登录三端。演示学生学号为 90 加手机号后 8 位。']
     (ROOT / '.local/答辩演示账号.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
@@ -120,20 +120,22 @@ def build():
         cid = add('category', type=1, name=name+'餐品', sort=90, merchant_id=mid, **meta())
         dish_ids = []
         for sort, (dish_name, price) in enumerate(menu):
-            did = add('dish', name=dish_name, category_id=cid, merchant_id=mid, canteen_id=canteen, price=price, image='', description='课程答辩演示餐品，金额为实际订单计价，窗口自取。', status=1, sort=sort, **meta())
+            did = add('dish', name=dish_name, category_id=cid, merchant_id=mid, canteen_id=canteen, price=price, image=f'campus-{(37 if index==1 else 41)+sort}.jpg', description='课程答辩演示餐品，金额为实际订单计价，窗口自取。', status=1, sort=sort, **meta())
             dish_ids.append(str(did))
             if sort < 2:
                 add('dish_flavor', dish_id=did, name='口味', value=json.dumps(['正常','少辣','不辣'],ensure_ascii=False), **meta())
+            if dish_name=='答辩·酸梅汤':
+                add('dish_flavor', dish_id=did, name='温度', value='["常温","去冰","少冰","多冰"]', **meta())
         shops.append({'id':str(mid),'name':name,'employeeId':str(eid),'dishIds':dish_ids})
         if index == 1:
             category = add('category', type=2, name='答辩·家常组合套餐', sort=91, merchant_id=mid, **meta())
-            sid = add('setmeal', category_id=category, name='答辩·鸡丁饭配时蔬套餐', price=1800, status=1, image='', description='宫保鸡丁饭一份 + 清炒时蔬一份，合计18元', **meta())
+            sid = add('setmeal', category_id=category, name='答辩·鸡丁饭配时蔬套餐', price=1800, status=1, image='campus-40.jpg', description='宫保鸡丁饭一份 + 清炒时蔬一份，合计18元', **meta())
             for pos in (0,2):
                 add('setmeal_dish',setmeal_id=str(sid),dish_id=dish_ids[pos],name=menu[pos][0],price=menu[pos][1],copies=1,sort=pos,**meta())
             shops[-1]['setmealId']=str(sid)
     for index, label in [(3,'答辩·正常余额学生'),(4,'答辩·余额不足学生')]:
         a=account('student',label,index)
-        uid=add('user',name=label,phone=a['phone'],status=1,user_type=1,balance=0,password_hash=encode(a['password']),**meta())
+        uid=add('user',name=label,phone=a['phone'],student_no='90'+a['phone'][-8:],status=1,user_type=1,balance=0,password_hash=encode(a['password']),**meta())
         a['id']=str(uid)
     return {'database':db.DB,'state':'prepared','createdAt':NOW,'canteenId':str(canteen),'accounts':accounts,'shops':shops,'rows':rows}
 

@@ -9,7 +9,7 @@
           <div class="header-right">
             <el-input 
               v-model="queryParams.keyword" 
-              placeholder="搜索用户名/手机号" 
+              placeholder="搜索用户名/手机号/学号"
               prefix-icon="Search" 
               style="width: 200px"
               clearable
@@ -39,6 +39,7 @@
       >
         <el-table-column prop="id" label="用户ID" width="80" />
         <el-table-column prop="name" label="姓名 / 昵称" min-width="150" />
+        <el-table-column prop="studentNo" label="学号" width="125"><template #default="{ row }">{{ row.studentNo || '待补绑' }}</template></el-table-column>
         <el-table-column prop="phone" label="手机号" width="130" />
         <el-table-column prop="balance" label="余额" width="100" align="right">
           <template #default="{ row }">

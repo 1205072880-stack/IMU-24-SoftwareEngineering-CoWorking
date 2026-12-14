@@ -9,6 +9,7 @@ import java.util.*;
 /** 从数据库取得当前单价与归属，永远不相信购物车提交的 amount/merchantId。 */
 @Service
 public class PricingService {
+ @org.springframework.beans.factory.annotation.Autowired private DishFlavorService options;
  private final DishMapper dishes;
  private final SetMealMapper setmeals;
  private final SetMealDishMapper components;
@@ -27,6 +28,7 @@ public class PricingService {
   Long merchantId;
   if(input.getDishId()!=null) {
    Dish d=dishes.selectForUpdate(input.getDishId()); valid(d);
+   if(flavor!=null && !flavor.isEmpty()) MenuOptions.verify(flavor,options.list(new LambdaQueryWrapper<DishFlavor>().eq(DishFlavor::getDishId,d.getId())));
    output.setName(d.getName());output.setImage(d.getImage());output.setAmount(d.getPrice());merchantId=d.getMerchantId();
   } else {
    Setmeal s=setmeals.selectForUpdate(input.getSetmealId());

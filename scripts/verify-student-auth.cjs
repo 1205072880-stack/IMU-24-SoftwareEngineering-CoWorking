@@ -54,11 +54,11 @@ async function main() {
     await audit(page, "mobile-login");
     pass("直接打开即为深色入口；登录页七档宽度无横向溢出，无障碍自动检查通过");
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    await page.getByText("请输入正确的 11 位手机号", { exact: true }).waitFor();
+    await page.getByText("请输入 10 位学号或 11 位手机号", { exact: true }).waitFor();
     await page.getByText("请输入 8–128 位密码", { exact: true }).waitFor();
     assert.equal(
       await page
-        .getByLabel("手机号", { exact: true })
+        .getByLabel(/^手机号/)
         .evaluate((e) => e === document.activeElement),
       true,
     );
@@ -90,8 +90,9 @@ async function main() {
     pass("键盘切换登录/注册、显示隐藏密码正常，注册页无障碍自动检查通过");
     const phone = "194" + Date.now().toString().slice(-8),
       password = "Student-auth-" + Date.now() + "!";
-    await page.getByLabel("手机号", { exact: true }).fill(phone);
+    await page.getByLabel(/^手机号/).fill(phone);
     await page.getByLabel("密码", { exact: true }).fill(password);
+    await page.locator("#student-number").fill("08"+Date.now().toString().slice(-8));
     await page.getByRole("button", { name: "注册并登录", exact: true }).click();
     await page.getByRole("button", { name: "退出登录", exact: true }).waitFor();
     await page.locator(".menu-main").waitFor();

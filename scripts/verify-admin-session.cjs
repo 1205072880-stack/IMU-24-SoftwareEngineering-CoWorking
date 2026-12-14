@@ -27,7 +27,7 @@ async function main(){
       await nextPage.click(); await paged
     }
     const student=demo.accounts.find(a=>a.role==='student')
-    await page.getByPlaceholder('搜索用户名/手机号').fill(student.phone)
+    await page.getByPlaceholder('搜索用户名/手机号/学号').fill(student.phone)
     const response=page.waitForResponse(r=>r.url().includes('/api/user/page') && r.status()===200)
     await page.getByRole('button',{name:'查询',exact:true}).click();await response
     await page.locator('.el-table__row').filter({hasText:student.phone}).getByRole('button',{name:'钱包管理',exact:true}).click()

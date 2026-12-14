@@ -569,3 +569,7 @@ span.forum-reaction { cursor: default; }
 @media (min-width: 1024px) {
   .forum-admin .forum-admin-filters { display: flex; flex-wrap: nowrap; align-items: center; }
 }
+
+.forum-relations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.forum-relations .forum-label,.forum-relations .forum-field{min-width:0;width:100%}
+.forum-post-meta .forum-post-tags{flex-wrap:wrap}

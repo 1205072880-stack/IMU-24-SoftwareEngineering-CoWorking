@@ -21,6 +21,7 @@
           <el-menu-item index="/dashboard"><el-icon><Odometer /></el-icon><span>工作台</span></el-menu-item>
           <el-menu-item index="/order"><el-icon><Tickets /></el-icon><span>订单管理</span></el-menu-item>
           <el-menu-item index="/food"><el-icon><Food /></el-icon><span>菜品管理</span></el-menu-item>
+          <el-menu-item index="/sales"><el-icon><TrendCharts /></el-icon><span>销量与备餐</span></el-menu-item>
           <el-menu-item index="/category"><el-icon><Grid /></el-icon><span>分类管理</span></el-menu-item>
           <el-menu-item index="/settings"><el-icon><Setting /></el-icon><span>店铺设置</span></el-menu-item>
           <el-menu-item index="/coupons"><el-icon><Ticket /></el-icon><span>营销管理</span></el-menu-item>

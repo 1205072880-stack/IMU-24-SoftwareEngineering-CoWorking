@@ -35,6 +35,12 @@ public class ForumController {
         this.jdbc = jdbc;
     }
 
+    @GetMapping("/shops")
+    public R<List<Map<String,Object>>> shops() { return R.success(service.shops()); }
+
+    @GetMapping("/shops/{id}/orders")
+    public R<List<Map<String,Object>>> orders(@PathVariable long id) { return R.success(service.orders(id)); }
+
     @GetMapping("/overview")
     public R<Map<String, Object>> overview() {
         return R.success(queries.overview(ForumActor.current()));

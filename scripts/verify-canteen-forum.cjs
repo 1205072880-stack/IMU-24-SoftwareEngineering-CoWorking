@@ -108,8 +108,9 @@ async function main() {
     await student.goto(address("student"));
     assert.equal(await button(student, "食堂论坛").count(), 0);
     await button(student, "没有账号？注册").click();
-    await student.getByLabel("手机号", { exact: true }).fill(phone);
+    await student.getByLabel(/^手机号/).fill(phone);
     await student.getByLabel("密码", { exact: true }).fill(password);
+    await student.locator("#student-number").fill("08"+Date.now().toString().slice(-8));
     await button(student, "注册并登录").click();
     await student.getByLabel("食堂", { exact: true }).selectOption(demo.canteenId);
     await student.getByLabel("窗口", { exact: true }).selectOption(demo.shops[0].id);
@@ -135,6 +136,7 @@ async function main() {
     assert.notEqual(await sd.evaluate((element) => getComputedStyle(element, "::backdrop").backdropFilter), "none");
     await button(sd, "发布帖子").click();
     const editor = sd.locator(".forum-editor");
+    await editor.getByLabel("关联窗口").selectOption({index:1});
     await editor.getByLabel("标题", { exact: true }).fill(title);
     await editor.getByLabel("正文", { exact: true }).fill("今天天气不错，想推荐一份食堂的家常饭。<b>普通文字</b>");
     await editor.getByLabel("选择帖子配图").setInputFiles(photo);
@@ -156,6 +158,7 @@ async function main() {
     pass("学生真实图文发帖、鉴权图片加载、正文按纯文本呈现");
 
     await button(sd, "编辑").click();
+    await editor.getByLabel("关联窗口").selectOption({index:1});
     await editor.getByLabel("标题", { exact: true }).fill(updatedTitle);
     await button(editor, "保存修改").click();
     await sd.getByRole("heading", { name: updatedTitle, exact: true }).waitFor();

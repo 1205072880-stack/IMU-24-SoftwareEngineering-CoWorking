@@ -29,11 +29,12 @@ async function main() {
       .getByRole("button", { name: "没有账号？注册", exact: true })
       .click();
     await page
-      .getByLabel("手机号", { exact: true })
+      .getByLabel(/^手机号/)
       .fill("192" + Date.now().toString().slice(-8));
     await page
       .getByLabel("密码", { exact: true })
       .fill("Workspace-" + Date.now() + "!");
+    await page.locator("#student-number").fill("08"+Date.now().toString().slice(-8));
     await page.getByRole("button", { name: "注册并登录", exact: true }).click();
     await page.getByLabel("食堂", { exact: true }).selectOption(demo.canteenId);
     await page

@@ -94,7 +94,7 @@ def prepare():
         query("INSERT INTO schema_migration(version,checksum) VALUES ('V2','" + checksum + "')", DB)
         print(DB + ': baseline and V2 applied successfully')
 
-    for version, filename in [('V3', 'V3__canteen_forum.sql'), ('V4', 'V4__coupon_campaigns.sql')]:
+    for version, filename in [('V3', 'V3__canteen_forum.sql'), ('V4', 'V4__coupon_campaigns.sql'), ('V5', 'V5__campus_menu.sql')]:
         migration = (ROOT / 'backend/sql/migrations' / filename).read_text(encoding='utf-8')
         checksum = hashlib.sha256(migration.encode()).hexdigest()
         applied = query(f"SELECT checksum FROM schema_migration WHERE version='{version}'", DB)

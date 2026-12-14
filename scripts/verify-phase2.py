@@ -61,7 +61,7 @@ def ok(result):
 
 def new_student():
     phone = '19' + str(time.time_ns())[-9:]
-    result = Client().call('POST', '/userAuth/register', {'phone': phone, 'password': 'Fixture-pass-2026'})
+    result = Client().call('POST', '/userAuth/register', {'phone': phone, 'studentNo':'07'+phone[-8:], 'password': 'Fixture-pass-2026'})
     assert ok(result), result
     user = result[1]['data']['user']
     assert 'passwordHash' not in user
@@ -102,6 +102,8 @@ def concurrent_calls(token, ids, path):
 def websocket(client, merchant_id, port=8080):
     connection = socket.create_connection(('127.0.0.1', port), timeout=5)
     cookie = '; '.join(c.name + '=' + c.value for c in client.jar)
+    if port == 3001:
+        cookie = cookie.replace('JSESSIONID=', 'CAMPUS_MERCHANT=')
     request = (f'GET /ws/order?merchantId={merchant_id} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n'
                'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n'
                'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nOrigin: http://127.0.0.1:3001\r\n'

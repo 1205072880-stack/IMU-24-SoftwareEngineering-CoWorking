@@ -15,6 +15,8 @@ public class UserAuthController {
  public R<Map<String,Object>> register(@RequestBody Map<String,String> input) { return R.success(auth.register(input)); }
  @PostMapping("/login")
  public R<Map<String,Object>> login(@RequestBody Map<String,String> input) { return R.success(auth.login(input)); }
+ @PostMapping("/student-number")
+ public R<User> bindNumber(@RequestBody Map<String,String> input) { return R.success(auth.bind(input.get("studentNo"))); }
  @GetMapping("/current")
  public R<User> getCurrentUser() { return R.success(users.getById(BaseContext.getThreadLocal())); }
  /** 递增令牌版本，已签发的学生 JWT 一并失效。 */

@@ -298,6 +298,8 @@ public class DishFlavorController {
         if (dish == null || !authHelper.canAccessMerchant(dish.getMerchantId())) throw new com.java_project.reggie.common.CustomException("菜品不存在或无权修改");
     }
     private void validatePrice(DishDto dish) {
+        dish.setName(com.java_project.reggie.common.CampusName.require(dish.getName(),"菜品"));
+        com.java_project.reggie.service.MenuOptions.normalize(dish);
         if (dish.getPrice() == null || dish.getPrice().signum() < 0 || dish.getPrice().stripTrailingZeros().scale() > 0)
             throw new com.java_project.reggie.common.CustomException("菜品价格必须为非负整数分");
     }

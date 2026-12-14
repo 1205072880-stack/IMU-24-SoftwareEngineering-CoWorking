@@ -137,6 +137,7 @@ public class CanteenController {
      */
     @PostMapping
     public R<String> save(@RequestBody Canteen canteen) {
+        canteen.setName(com.java_project.reggie.common.CampusName.require(canteen.getName(),"食堂"));
         log.info("新增餐厅：{}", canteen);
         canteenService.save(canteen);
         return R.success("新增餐厅成功");
@@ -149,6 +150,7 @@ public class CanteenController {
      */
     @PutMapping
     public R<String> update(@RequestBody Canteen canteen) {
+        canteen.setName(com.java_project.reggie.common.CampusName.require(canteen.getName(),"食堂"));
         log.info("更新餐厅：{}", canteen);
         canteenService.updateById(canteen);
         return R.success("更新餐厅成功");

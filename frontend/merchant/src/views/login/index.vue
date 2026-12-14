@@ -107,7 +107,7 @@ const handleLogin = async () => {
           ElMessage.success('登录成功')
           localStorage.setItem('userInfo', JSON.stringify(res.data))
           const target = router.currentRoute.value.query.redirect
-          router.replace(typeof target === 'string' && /^\/(order|food|category|settings|dashboard|coupons)(\?|$)/.test(target) ? target : '/')
+          router.replace(typeof target === 'string' && /^\/(order|food|category|settings|dashboard|sales|coupons)(\?|$)/.test(target) ? target : '/')
         } else {
           ElMessage.error(res.msg || '登录失败')
         }

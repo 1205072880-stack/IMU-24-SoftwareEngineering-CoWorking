@@ -105,6 +105,30 @@ public class WalletService {
   if(Integer.valueOf(1).equals(o.getRefundStatus())) return;
   must(jdbc.update("UPDATE orders SET refund_status=1,refund_reason=? WHERE id=?",reason,id));
  }
+ /** 课程模拟，不访问第三方支付。相同用户的入账请求与余额变更串行处理。 */
+ @Transactional(isolation=Isolation.READ_COMMITTED)
+ public Map<String,Object> simulateRecharge(String value,String channel,String requestId) {
+  requireStudent();
+  if(value==null || !value.matches("[0-9]{1,4}(\\.[0-9]{1,2})?")) throw new CustomException("请输入有效的充值金额");
+  BigDecimal amount=new BigDecimal(value);
+  if(amount.signum()<=0 || amount.compareTo(new BigDecimal("1000"))>0) throw new CustomException("单笔模拟充值范围为 0.01 至 1000 元");
+  if(!"wechat".equals(channel) && !"alipay".equals(channel)) throw new CustomException("请选择模拟充值方式");
+  if(requestId==null || !requestId.matches("[a-zA-Z0-9_-]{8,64}")) throw new CustomException("充值请求编号无效");
+  User u=lockUser(BaseContext.getThreadLocal());
+  String key="demo:"+u.getId()+":"+requestId;
+  String reason="模拟充值 · "+("wechat".equals(channel)?"微信支付":"支付宝");
+  List<Map<String,Object>> rows=jdbc.queryForList("SELECT amount,description FROM balance_record WHERE request_key=?",key);
+  if(!rows.isEmpty()) {
+   if(amount.compareTo((BigDecimal)rows.get(0).get("amount"))!=0 || !reason.equals(rows.get(0).get("description")))
+    throw new CustomException("充值请求编号已被使用");
+   return result(null,null,u.getBalance());
+  }
+  BigDecimal after=u.getBalance().add(amount);
+  if(after.compareTo(new BigDecimal("99999999.99"))>0) throw new CustomException("余额超出上限");
+  writeBalance(u.getId(),after);
+  ledger(u,after,amount,1,null,reason,key);
+  return result(null,null,after);
+ }
  /** 管理员用请求编号调整余额；重试同一编号不会重复覆盖后续消费。 */
  @Transactional
  public Map<String,Object> adjust(Long userId,BigDecimal target,String requestId,String reason,BigDecimal expectedBalance) {

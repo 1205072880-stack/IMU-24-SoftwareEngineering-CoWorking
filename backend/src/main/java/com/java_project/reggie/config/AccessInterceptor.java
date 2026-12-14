@@ -25,7 +25,7 @@ public class AccessInterceptor implements HandlerInterceptor {
   }
   HandlerMethod h=(HandlerMethod)handler;
   String c=h.getBeanType().getSimpleName(), m=h.getMethod().getName();
-  // 第一步：永久封闭收费/免密/自行充值入口，管理员也不能绕过。
+  // 第一步：封闭旧版支付、免密及无校验充值入口，管理员也不能绕过。
   if((c.equals("PaymentController") && oneOf(m,"mockPay","recharge"))
     || (c.equals("UserController") && m.equals("sendMsg"))) return deny(response,403,"功能已禁用");
   // 第二步：只公开登录注册、目录只读和受限图片下载。
@@ -45,6 +45,7 @@ public class AccessInterceptor implements HandlerInterceptor {
   if(BaseContext.getThreadLocal()==null) return deny(response,401,"NOTLOGIN");
   // 第三步：管理员、商家、学生的访问范围分开；资源归属由业务层二次校验。
   String role=BaseContext.getRole();
+  if(c.equals("PaymentController") && m.equals("simulateRecharge")) return BaseContext.isStudent() || deny(response,403,"仅限学生模拟充值");
   if(c.equals("AIController") || (c.equals("OrderController") && m.equals("confirmPickup")))
    return BaseContext.isStudent() || deny(response,403,"仅限学生使用");
   if(c.equals("MerchantAccountController"))
@@ -74,11 +75,12 @@ public class AccessInterceptor implements HandlerInterceptor {
    if(c.equals("DishFlavorController") || c.equals("CategoryController") || c.equals("MerchantSettingsController")) return true;
    if(c.equals("OrderController") && oneOf(m,"page2","getById","updateOrderStatus")) return true;
    if(c.equals("MerchantController") && oneOf(m,"getByEmployeeId","update","updateStatus")) return true;
+   if(c.equals("MealSalesController")) return true;
    if(c.equals("StatisticsController") && oneOf(m,"getMerchantOverview","getRevenueTrend","getTopDishes")) return true;
    if(c.equals("PaymentController") && oneOf(m,"refund","partialRefund")) return true;
   }
   if(BaseContext.isStudent()) {
-   if(c.equals("UserAuthController") && oneOf(m,"getCurrentUser","logout")) return true;
+   if(c.equals("UserAuthController") && oneOf(m,"getCurrentUser","logout","bindNumber")) return true;
    if(c.equals("UserController") && oneOf(m,"info","update","updateNickname")) return true;
    if(c.equals("shoppingCartController") || c.equals("AddressController")) return true;
    if(c.equals("OrderController") && oneOf(m,"submit","getById","page","cancelOrder","applyRefund")) return true;

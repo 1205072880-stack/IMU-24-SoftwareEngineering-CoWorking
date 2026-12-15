@@ -7,6 +7,7 @@ import { requestKey } from "../../shared/forum/forum-api";
 import WalletTools from "./components/WalletTools.vue";
 import StudentAssistant from "./components/StudentAssistant.vue";
 import AppIcon from "./components/AppIcon.vue";
+import CampusFilm from "./components/CampusFilm.vue";
 import GlassConfirm from "./components/GlassConfirm.vue";
 import ResponsiveBasket from "./components/ResponsiveBasket.vue";
 import StudentGlassPanel from "./components/StudentGlassPanel.vue";
@@ -565,7 +566,7 @@ onUnmounted(() => {
           退出登录
         </button>
       </div>
-      <span v-else class="tag">Web · 到店自取</span>
+      <CampusFilm v-else />
     </component>
     <div v-if="error && user" role="alert" class="notice error">
       {{ error }} <span>如刚才操作超时，请刷新订单确认结果。</span>
